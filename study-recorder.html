@@ -169,12 +169,12 @@ function rDet(){
   <div class="row" style="margin-top:6px"><button data-a="outd">⇤ 상위로</button><button data-a="ind">⇥ 하위로</button><button data-a="addchild">＋ 하위 목차</button><small class="sub">현재 ${c.d+1}단계</small></div><label>키워드</label><input id="kw" placeholder="핵심 단어를 쉼표로 구분" value="${esc(c.k)}">
   <label>요약 / 내가 설명한 내용 정리</label><textarea id="sm" placeholder="내 말로 설명한 내용을 간단히 적어보세요">${esc(c.s)}</textarea>
   <div class="btns"><button class="pri" data-a="reca">🎤 음성 녹음</button><button class="pri" data-a="recv">🎥 영상 촬영</button><button data-a="files">📁 파일 올리기</button></div>
-  <div class="pv" id="pv"></div><div class="hist" id="hist"></div>`;
+  <div class="pv" id="pv"></div><div id="bmk"></div><div class="hist" id="hist"></div>`;
   $('#kw').oninput=e=>{c.k=e.target.value;saveSoon()};$('#sm').oninput=e=>{c.s=e.target.value;saveSoon()};
   rHist();pv();
 }
 function rHist(){const c=ch(),h=$('#hist');if(!h||!c)return;
-  const last=c.f[c.f.length-1];h.innerHTML=c.f.length?sortF(c).map(f=>`<div class="h ${f.id===view.sel?'on':''}" data-a="sel" data-id="${f.id}"><span>${icon(f.m)} ${esc(f.n)} <small class="sub">· ${fdate(f.at)}${f===last?' · 최신':''}${c.main===f.id?' · 📌메인':''}</small></span><span class="acts"><button class="${f.fav?'on':''}" data-a="fav" data-id="${f.id}" title="즐겨찾기">${f.fav?'★':'☆'}</button> <button class="${c.main===f.id?'pri':''}" data-a="main" data-id="${f.id}" title="목차 화면에서 재생할 파일로 지정">📌</button> <button data-a="renf" data-id="${f.id}" title="이름 변경">✏</button> <button data-a="dlf" data-id="${f.id}" title="저장">⬇</button> <button class="dng" data-a="delf" data-id="${f.id}">✕</button></span></div>`).join(''):''}
+  const last=c.f[c.f.length-1];h.innerHTML=c.f.length?sortF(c).map(f=>`<div class="h ${f.id===view.sel?'on':''}" data-a="sel" data-id="${f.id}"><span>${icon(f.m)} ${esc(f.n)} <small class="sub">· ${fdate(f.at)}${f===last?' · 최신':''}${c.main===f.id?' · 📌메인':''}</small></span><span class="acts"><button class="${f.fav?'on':''}" data-a="fav" data-id="${f.id}" title="즐겨찾기">${f.fav?'★':'☆'}</button> <button class="${c.main===f.id?'pri':''}" data-a="main" data-id="${f.id}" title="목차 화면에서 재생할 파일로 지정">📌</button> <button data-a="renf" data-id="${f.id}" title="이름 변경">✏</button> <button data-a="dlf" data-id="${f.id}" title="저장">⬇</button> <button class="dng" data-a="delf" data-id="${f.id}">✕</button></span></div>`).join(''):'';rBm()}
 async function pv(){const c=ch(),box=$('#pv');if(!box||!c)return;
   if(urlCur){URL.revokeObjectURL(urlCur);urlCur=null}
   if(!c.f.length){box.innerHTML='<div class="empty">아직 자료가 없어요. 녹음하거나 파일을 올려보세요.</div>';return}
@@ -189,21 +189,21 @@ async function pv(){const c=ch(),box=$('#pv');if(!box||!c)return;
 function render(){rList();rDet()}
 
 /* ---------- files & recording ---------- */
-async function addFile(blob,name,mime){const c=ch();if(!c)return;const f={id:uid(),n:name,m:mime||blob.type||'application/octet-stream',at:Date.now(),z:blob.size};
+async function addFile(blob,name,mime,extra){const c=ch();if(!c)return;const f={id:uid(),n:name,m:mime||blob.type||'application/octet-stream',at:Date.now(),z:blob.size};if(extra)Object.assign(f,extra);
   try{await put('blobs',f.id,blob)}catch(e){toast('저장 실패: 용량 부족일 수 있어요');return}
   c.f.push(f);view.sel=f.id;await persist();rList();rHist();pv()}
 async function startRec(video){
   if(!navigator.mediaDevices||!window.MediaRecorder){recFallback(video,'이 브라우저는 앱 안 녹음을 지원하지 않아요.');return}
   let stream;try{stream=await navigator.mediaDevices.getUserMedia(video?{video:{facingMode:'user'},audio:true}:{audio:true})}
   catch(e){recFallback(video,'마이크/카메라 권한이 없거나 차단됐어요.');return}
-  const mr=new MediaRecorder(stream),chunks=[];let sec=0,cancel=false;
+  const mr=new MediaRecorder(stream),chunks=[],bms=[],t0=performance.now();let sec=0,cancel=false;
   mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
   const tm=setInterval(()=>{sec++;const t=$('#rt');if(t)t.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},1000);
   mr.onstop=async()=>{clearInterval(tm);stream.getTracks().forEach(t=>t.stop());$('#modal2').innerHTML='';R=null;if(cancel||!chunks.length)return;
     const m=mr.mimeType||(video?'video/webm':'audio/webm');const d=new Date(),p=n=>String(n).padStart(2,'0');
-    await addFile(new Blob(chunks,{type:m}),(video?'영상 ':'녹음 ')+`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`,m);toast('저장되었어요')};
-  R={stop:()=>mr.stop(),cancel:()=>{cancel=true;mr.stop()}};
-  $('#modal2').innerHTML=`<div class="ov"><div class="box"><h3>${video?'🎥 영상':'🎤 음성'} 녹음 중 <span class="rd" id="rt">00:00</span></h3>${video?'<video id="lv" autoplay muted playsinline></video>':'<p class="sub">내 말로 설명해보세요. 끝나면 정지를 누르세요.</p>'}<div class="row"><button data-a="rcancel">취소</button><button class="pri" data-a="rstop">■ 정지 · 저장</button></div></div></div>`;
+    await addFile(new Blob(chunks,{type:m}),(video?'영상 ':'녹음 ')+`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`,m,bms.length?{bm:bms}:null);toast('저장되었어요')};
+  R={stop:()=>mr.stop(),cancel:()=>{cancel=true;mr.stop()},bm:()=>{bms.push({id:uid(),t:Math.round((performance.now()-t0)/100)/10,n:'북마크 '+(bms.length+1)});const x=$('#rbc');if(x)x.textContent=bms.length;toast('🔖 '+fmtT((performance.now()-t0)/1000)+' 북마크')}};
+  $('#modal2').innerHTML=`<div class="ov"><div class="box"><h3>${video?'🎥 영상':'🎤 음성'} 녹음 중 <span class="rd" id="rt">00:00</span></h3>${video?'<video id="lv" autoplay muted playsinline></video>':'<p class="sub">내 말로 설명해보세요. 끝나면 정지를 누르세요.</p>'}<div class="row"><button data-a="rcancel">취소</button><button data-a="rbm">🔖 북마크 <span id="rbc">0</span></button><button class="pri" data-a="rstop">■ 정지 · 저장</button></div></div></div>`;
   if(video)$('#lv').srcObject=stream;mr.start(1000);
 }
 
@@ -367,6 +367,18 @@ async function dlFile(id){const f=allF().find(x=>x.id===id);if(!f){toast('파일
 let edOpen=false;
 document.addEventListener('toggle',e=>{if(e.target.id==='edbox')edOpen=e.target.open},true);
 
+/* ---------- bookmarks ---------- */
+function fmtT(s){s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`}
+const curF=()=>{const c=ch();return c&&c.f.find(x=>x.id===view.sel)};
+function rBm(){const b=$('#bmk'),c=ch();if(!b||!c)return;const f=c.f.find(x=>x.id===view.sel);
+  if(!f||!'av'.includes(kind(f.m))){b.innerHTML='';return}
+  const l=[...(f.bm||[])].sort((x,y)=>x.t-y.t);
+  b.innerHTML=`<div class="card" style="margin-top:10px"><div class="row sp"><b>🔖 북마크 ${l.length?'('+l.length+')':''}</b><button data-a="bmadd">＋ 현재 위치에 북마크</button></div>${l.map(m=>`<div class="h" style="margin-top:6px" data-a="bgo" data-id="${m.id}"><span>▶ <b>${fmtT(m.t)}</b> ${esc(m.n)}</span><span class="acts"><button data-a="bmren" data-id="${m.id}">✏</button><button class="dng" data-a="bmdel" data-id="${m.id}">✕</button></span></div>`).join('')||'<div class="sub" style="margin-top:6px">재생하다가 버튼을 누르면 그 위치에 이름을 붙여 저장해요. 녹음·촬영 중에도 북마크를 찍을 수 있어요.</div>'}</div>`}
+async function addBm(){const f=curF(),el=document.querySelector('#pv video,#pv audio');if(!f||!el)return;const was=!el.paused,t=Math.round(el.currentTime*10)/10;el.pause();
+  const n=await dlg({t:'북마크 추가',p:fmtT(t)+' 위치',i:'북마크 '+((f.bm||[]).length+1),ok:'추가'});
+  if(n){(f.bm=f.bm||[]).push({id:uid(),t,n});persist();rBm();toast('🔖 북마크 저장됨')}
+  if(was){const p=el.play();p&&p.catch&&p.catch(()=>{})}}
+
 /* ---------- bulk edit TOC ---------- */
 function planEdit(old,items){const n=old.length,m=items.length,K=(t,d)=>t+'\u0001'+d,dp=Array.from({length:n+1},()=>new Int32Array(m+1));
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=K(old[i].t,old[i].d)===K(items[j].t,items[j].d)?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
@@ -424,6 +436,10 @@ document.addEventListener('click',async e=>{
   else if(a==='edapply2'){applyEdit($('#ed2').value,true)}
   else if(a==='edreset'){rList();toast('현재 목차로 되돌렸어요')}
   else if(a==='renf'){e.stopPropagation();const f=allF().find(x=>x.id===id);if(f){const n=await dlg({t:'파일 이름 변경',i:f.n,ok:'변경'});if(n){f.n=n;await persist();rList();rHist();pv();toast('이름이 바뀌었어요')}}}
+  else if(a==='bmadd')addBm();
+  else if(a==='bgo'){const f=curF(),m=f&&(f.bm||[]).find(x=>x.id===id),el=document.querySelector('#pv video,#pv audio');if(m&&el){el.currentTime=m.t;const p=el.play();p&&p.catch&&p.catch(()=>{})}}
+  else if(a==='bmren'){const f=curF(),m=f&&(f.bm||[]).find(x=>x.id===id);if(m){const n=await dlg({t:'북마크 이름',i:m.n,ok:'변경'});if(n){m.n=n;persist();rBm()}}}
+  else if(a==='bmdel'){const f=curF();if(f&&await dlg({t:'북마크 삭제',p:'이 북마크를 삭제할까요?',ok:'삭제',dng:true})){f.bm=(f.bm||[]).filter(x=>x.id!==id);persist();rBm()}}
   else if(a==='edapply'){const txt=$('#ed').value;$('#modal2').innerHTML='';applyEdit(txt)}
   else if(a==='noop'){}
   else if(a==='m_open'){$('#modal2').innerHTML='';view={ch:id,sel:null};rList();rDet();scrollTo(0,0)}
@@ -465,7 +481,7 @@ document.addEventListener('click',async e=>{
   else if(a==='delch'){if(await dlg({t:'목차 삭제',p:'이 목차의 녹음·파일·메모가 모두 삭제됩니다.',ok:'삭제',dng:true})){for(const f of c.f)await del('blobs',f.id);s.ch=s.ch.filter(x=>x!==c);view={ch:null,sel:null};persist();render()}}
   else if(a==='reca')startRec(false);else if(a==='recv')startRec(true);
   else if(a==='files')$('#fi').click();
-  else if(a==='rstop'&&R)R.stop();else if(a==='rcancel'&&R)R.cancel();
+  else if(a==='rstop'&&R)R.stop();else if(a==='rcancel'&&R)R.cancel();else if(a==='rbm'&&R)R.bm();
   else if(a==='sel'){if(e.target.closest('button'))return;view.sel=id;rHist();pv()}
   else if(a==='dlf'){e.stopPropagation();dlFile(id)}
   else if(a==='delf'){e.stopPropagation();if(await dlg({t:'파일 삭제',p:'이 파일을 삭제할까요?',ok:'삭제',dng:true})){await del('blobs',id);c.f=c.f.filter(x=>x.id!==id);if(c.main===id)c.main=null;if(view.sel===id)view.sel=null;await persist();rList();rHist();pv()}}
