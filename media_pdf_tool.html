@@ -1,0 +1,2985 @@
+<!-- Version: v9-v3 (2026-12-10) -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MP4 오디오 추출 · JPG→PDF · PDF 병합 · HTML→PDF · PDF OCR 검색</title>
+  <script src="https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warn: #d97706;
+      --ai: #7c3aed;
+      --ai-hover: #6d28d9;
+      --text: #0f172a;
+      --sub: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; }
+    body {
+      margin: 0; padding: 18px; background: var(--bg); color: var(--text);
+      display: flex; justify-content: center; align-items: flex-start; min-height: 100vh;
+    }
+    .card {
+      width: 100%; max-width: 560px; background: var(--card);
+      border-radius: 20px; padding: 20px 14px; margin-top: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.05); border: 1px solid var(--border);
+      transition: max-width 0.2s ease;
+    }
+    .card.wide-ocr {
+      max-width: 820px;
+    }
+    .tabs {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px;
+      background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 20px;
+    }
+    .tab-btn {
+      border: none; background: transparent; padding: 8px 2px; border-radius: 9px;
+      font-size: 0.71rem; font-weight: 700; color: var(--sub); cursor: pointer; transition: 0.15s;
+      white-space: normal; line-height: 1.25; word-break: keep-all;
+      letter-spacing: -0.04em; min-width: 0; text-align: center;
+    }
+    .tab-btn.active {
+      background: #ffffff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    h1 { font-size: 1.2rem; margin: 0 0 6px; }
+    p.desc { font-size: 0.86rem; color: var(--sub); margin: 0 0 18px; line-height: 1.5; }
+    .upload-box {
+      display: block; border: 2px dashed #cbd5e1; border-radius: 14px; padding: 28px 16px;
+      text-align: center; cursor: pointer; transition: 0.2s; background: #f8fafc;
+    }
+    .upload-box:hover { border-color: var(--primary); background: #eff6ff; }
+    .upload-box strong { display: block; font-size: 0.98rem; margin-bottom: 5px; color: var(--primary); }
+    .upload-box span { font-size: 0.8rem; color: var(--sub); }
+    input[type="file"] { display: none; }
+
+    .controls { display: none; margin-top: 14px; gap: 8px; flex-direction: column; }
+    .btn-primary {
+      width: 100%; padding: 13px; border: none; border-radius: 11px;
+      background: var(--primary); color: white; font-size: 0.92rem; font-weight: 600;
+      cursor: pointer; text-align: center; text-decoration: none; display: block;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-ai {
+      width: 100%; padding: 11px; border: none; border-radius: 11px;
+      background: var(--ai); color: white; font-size: 0.86rem; font-weight: 600;
+      cursor: pointer; text-align: center;
+    }
+    .btn-ai:hover { background: var(--ai-hover); }
+    .btn-ai:disabled { background: #c4b5fd; cursor: not-allowed; }
+    .btn-dark {
+      width: 100%; padding: 12px; border: none; border-radius: 11px;
+      background: var(--text); color: white; font-size: 0.9rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-dark:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-outline {
+      width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 11px;
+      background: #ffffff; color: var(--text); font-size: 0.86rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-outline:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .file-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .file-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: #ffffff;
+    }
+    .item-header {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;
+    }
+    .item-title { font-size: 0.86rem; font-weight: 600; word-break: break-all; line-height: 1.35; }
+    .item-size { font-size: 0.76rem; color: var(--sub); white-space: nowrap; }
+    .progress-wrap { width: 100%; height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .progress-bar { width: 0%; height: 100%; background: var(--primary); transition: width 0.15s; }
+    .item-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 8px; font-size: 0.79rem; color: var(--sub);
+    }
+    .dl-link {
+      display: none; padding: 6px 11px; border-radius: 8px;
+      background: var(--primary); color: white; text-decoration: none;
+      font-weight: 600; font-size: 0.78rem; white-space: nowrap;
+    }
+    .badge-ok { color: var(--success); font-weight: 600; }
+    .badge-warn { color: var(--warn); font-weight: 600; }
+
+    /* 옵션/리스트 공통 스타일 */
+    .options-box {
+      margin-top: 14px; padding: 14px; background: #f8fafc;
+      border: 1px solid var(--border); border-radius: 12px;
+      display: flex; flex-direction: column; gap: 10px; font-size: 0.84rem;
+    }
+    .opt-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .opt-row select, .opt-row input[type="text"], .opt-row input[type="number"], .opt-row input[type="password"] {
+      padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.83rem; background: #fff;
+    }
+    .chk-label {
+      display: flex; align-items: center; gap: 7px; cursor: pointer; font-size: 0.83rem; color: var(--text);
+    }
+    .chk-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); }
+    .sort-item {
+      display: flex; align-items: center; gap: 8px;
+      border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px; background: #fff;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .sort-item.dragging {
+      opacity: 0.55; border: 2px dashed var(--primary); background: #eff6ff;
+    }
+    .sort-item.drag-over {
+      border-top: 3px solid var(--primary);
+    }
+    .drag-handle {
+      cursor: grab; color: #64748b; font-size: 1.15rem; padding: 8px 6px;
+      user-select: none; touch-action: none; display: flex; align-items: center;
+      flex-shrink: 0; border-radius: 8px; background: #f8fafc;
+    }
+    .drag-handle:active { cursor: grabbing; color: var(--primary); background: #dbeafe; }
+    .order-num-input {
+      width: 38px; padding: 5px 2px; text-align: center;
+      border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.82rem;
+      font-weight: 700; color: var(--primary); background: #f8fafc;
+      flex-shrink: 0;
+    }
+    .sort-hint {
+      font-size: 0.78rem; color: var(--sub); background: #f1f5f9;
+      padding: 9px 11px; border-radius: 9px; margin-top: 12px; display: none; line-height: 1.4;
+    }
+    .img-thumb {
+      width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #e2e8f0; flex-shrink: 0;
+    }
+    .pdf-badge {
+      width: 38px; height: 38px; border-radius: 9px; background: #fee2e2; color: #dc2626;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 800; flex-shrink: 0;
+    }
+    .html-badge {
+      width: 42px; height: 42px; border-radius: 9px; background: #dbeafe; color: #2563eb;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 800; flex-shrink: 0;
+    }
+    .item-info { flex: 1; min-width: 0; }
+    .item-name { font-size: 0.83rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-meta { font-size: 0.74rem; color: var(--sub); margin-top: 2px; }
+    .item-actions { display: flex; gap: 3px; flex-shrink: 0; }
+    .icon-btn {
+      border: 1px solid var(--border); background: #f8fafc; color: var(--text);
+      border-radius: 7px; padding: 6px 7px; font-size: 0.75rem; cursor: pointer; font-weight: 600;
+    }
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .icon-btn.del { color: #dc2626; }
+    .hint-box {
+      font-size: 0.79rem; color: var(--sub); background: #ffffff;
+      border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; line-height: 1.45;
+    }
+    .warn-box {
+      font-size: 0.78rem; color: #92400e; background: #fffbeb;
+      border: 1px solid #fde68a; border-radius: 9px; padding: 9px 11px; line-height: 1.45;
+    }
+
+    /* ==========================================
+       5번째 탭: PDF OCR·검색 & Gemini AI & 검색 가능 PDF 내보내기
+    ========================================== */
+    .ocr-top-bar {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px;
+    }
+    .ocr-mini-btn {
+      padding: 8px 8px; border: 1px solid #cbd5e1;
+      border-radius: 9px; background: #ffffff; color: var(--text);
+      font-size: 0.76rem; font-weight: 600; cursor: pointer; text-align: center;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .ocr-mini-btn:hover { background: #f1f5f9; border-color: var(--primary); color: var(--primary); }
+    .ocr-mini-btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+    .api-box {
+      border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 12px;
+      padding: 11px 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .api-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .api-title {
+      font-size: 0.82rem; font-weight: 700; color: #5b21b6;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .api-status-pill {
+      font-size: 0.71rem; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+      background: #e2e8f0; color: #475569;
+    }
+    .api-status-pill.connected {
+      background: #dcfce7; color: #15803d;
+    }
+    .api-input-row {
+      display: flex; gap: 6px; align-items: center;
+    }
+    .api-input-row input {
+      flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #c4b5fd;
+      border-radius: 8px; font-size: 0.8rem; background: #ffffff;
+    }
+    .api-small-btn {
+      padding: 7px 10px; border: none; border-radius: 8px;
+      background: var(--ai); color: #ffffff; font-size: 0.76rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .api-small-btn:hover { background: var(--ai-hover); }
+    .api-small-btn.ghost {
+      background: #ffffff; color: #5b21b6; border: 1px solid #c4b5fd;
+    }
+
+    .ocr-stat-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    }
+    .ocr-stat-box {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 6px; text-align: center;
+    }
+    .ocr-stat-label { font-size: 0.7rem; color: var(--sub); }
+    .ocr-stat-val { font-size: 0.85rem; font-weight: 700; color: var(--text); margin-top: 2px; }
+    .ocr-stat-val.accent { color: var(--primary); }
+
+    .preset-group {
+      display: flex; gap: 4px; flex-wrap: wrap;
+    }
+    .preset-chip {
+      border: 1px solid #cbd5e1; background: #ffffff; color: var(--primary);
+      border-radius: 7px; padding: 4px 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+    }
+    .preset-chip:hover { background: #eff6ff; border-color: var(--primary); }
+    .preset-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+    .preset-chip.ai-chip {
+      border-color: #c4b5fd; color: var(--ai); background: #f5f3ff;
+    }
+    .preset-chip.ai-chip:hover {
+      background: #ede9fe; border-color: var(--ai);
+    }
+
+    .range-inputs {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .range-inputs input[type="number"] {
+      width: 68px; text-align: center; font-weight: 700;
+    }
+
+    .ocr-action-row {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .ocr-action-row .btn-primary { flex: 2; min-width: 140px; padding: 11px; font-size: 0.86rem; }
+    .ocr-action-row .btn-outline { flex: 1; padding: 11px 6px; font-size: 0.82rem; }
+    .btn-danger-outline {
+      flex: 1; padding: 11px 6px; border: 1px solid #fecaca; border-radius: 11px;
+      background: #fef2f2; color: #dc2626; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-danger-outline:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .search-input-wrap {
+      position: relative; display: flex; align-items: center;
+    }
+    .search-input {
+      width: 100%; padding: 11px 36px 11px 12px; border: 1.5px solid #cbd5e1;
+      border-radius: 11px; font-size: 0.88rem; background: #ffffff; color: var(--text);
+      outline: none; transition: border-color 0.15s;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .search-clear-btn {
+      position: absolute; right: 8px; border: none; background: #e2e8f0; color: var(--sub);
+      width: 22px; height: 22px; border-radius: 50%; font-size: 0.75rem; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+    }
+
+    .search-results-list {
+      display: flex; flex-direction: column; gap: 7px;
+      max-height: 290px; overflow-y: auto; padding-right: 2px;
+    }
+    .search-result-card {
+      width: 100%; text-align: left; border: 1px solid var(--border);
+      background: #ffffff; border-radius: 10px; padding: 10px 11px; cursor: pointer;
+      transition: 0.12s;
+    }
+    .search-result-card:hover, .search-result-card.active-page {
+      border-color: var(--primary); background: #eff6ff;
+    }
+    .search-result-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+    }
+    .page-pill {
+      background: #dbeafe; color: var(--primary); font-size: 0.73rem; font-weight: 800;
+      padding: 2px 8px; border-radius: 6px;
+    }
+    .layout-pill {
+      background: #f1f5f9; color: var(--sub); font-size: 0.7rem; font-weight: 700;
+      padding: 2px 6px; border-radius: 6px; margin-left: 5px;
+    }
+    .layout-pill.ai-badge {
+      background: #ede9fe; color: var(--ai);
+    }
+    .match-count-txt { font-size: 0.72rem; color: var(--sub); font-weight: 600; }
+    .snippet-txt {
+      font-size: 0.8rem; color: var(--text); line-height: 1.45; word-break: break-word;
+    }
+    mark.hl {
+      background: #fef08a; color: #854d0e; font-weight: 700;
+      padding: 0 2px; border-radius: 3px;
+    }
+
+    .bulk-export-row {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    }
+
+    /* 내장 페이지 미리보기 뷰어 */
+    .viewer-box {
+      margin-top: 12px; border: 1px solid var(--border); border-radius: 12px;
+      background: #ffffff; overflow: hidden;
+    }
+    .viewer-toolbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      padding: 8px 10px; background: #f1f5f9; border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .viewer-nav {
+      display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    }
+    .viewer-nav input[type="number"] {
+      width: 52px; padding: 4px; text-align: center; border: 1px solid #cbd5e1;
+      border-radius: 7px; font-size: 0.82rem; font-weight: 700;
+    }
+    .viewer-canvas-wrap {
+      width: 100%; max-height: 440px; overflow: auto; background: #e2e8f0;
+      display: flex; justify-content: center; align-items: flex-start; padding: 10px;
+    }
+    #ocrViewerCanvas {
+      background: #ffffff; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+      max-width: none;
+    }
+    .viewer-text-box {
+      padding: 10px; border-top: 1px solid var(--border); background: #f8fafc;
+    }
+    .viewer-text-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;
+    }
+    #ocrPageTextArea {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px;
+      font-size: 0.82rem; line-height: 1.55; background: #ffffff; color: var(--text);
+      resize: vertical;
+    }
+    #ocrPageTextArea:focus {
+      outline: none; border-color: var(--primary);
+    }
+    .toast-msg {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #ffffff; padding: 10px 16px; border-radius: 10px;
+      font-size: 0.82rem; font-weight: 600; z-index: 9999; box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      max-width: 92vw; text-align: center; display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="mainCard">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="audioPanel">🎬 MP4→M4A</button>
+      <button class="tab-btn" data-tab="pdfPanel">🖼️ 사진→PDF</button>
+      <button class="tab-btn" data-tab="mergePanel">📑 PDF합치기</button>
+      <button class="tab-btn" data-tab="htmlPdfPanel">📄 HTML→PDF</button>
+      <button class="tab-btn" data-tab="ocrPanel">🔍 PDF OCR·검색</button>
+    </div>
+
+    <!-- 1. MP4 -> M4A 패널 -->
+    <div class="panel active" id="audioPanel">
+      <h1>영상(.mp4) → 소리(.m4a) 추출</h1>
+      <p class="desc">동영상(.mp4) 여러 개를 한 번에 골라도 메모리 부담 없이 순서대로 오디오(.m4a) 파일만 분리해 저장합니다.</p>
+
+      <label class="upload-box">
+        <strong>1단계: 소리 뽑을 영상 선택하기</strong>
+        <span>내 파일에서 여러 개 한 번에 고를 수 있어요</span>
+        <input type="file" id="videoInput" accept="*/*" multiple />
+      </label>
+
+      <div class="controls" id="videoControls">
+        <button class="btn-dark" id="downloadAllAudioBtn" disabled>2단계: 추출된 소리 파일 모두 받기</button>
+      </div>
+
+      <div class="file-list" id="videoList"></div>
+    </div>
+
+    <!-- 2. JPG -> PDF 패널 -->
+    <div class="panel" id="pdfPanel">
+      <h1>사진(.jpg, .png) → 문서(.pdf) 변환</h1>
+      <p class="desc">여러 장의 이미지(.jpg, .png, .webp)를 선택해 순서를 정렬한 뒤 하나의 .pdf 파일로 만듭니다.</p>
+
+      <label class="upload-box">
+        <strong>1단계: 사진(JPG, PNG) 여러 장 선택하기</strong>
+        <span>선택한 뒤 드래그하거나 번호를 바꿔 순서를 정하세요</span>
+        <input type="file" id="imgInput" accept="image/jpeg,image/png,image/webp,*/*" multiple />
+      </label>
+
+      <div class="options-box" id="pdfOptions" style="display:none;">
+        <div class="opt-row">
+          <span>2단계: 용지 비율</span>
+          <select id="pageSizeSelect">
+            <option value="fit" selected>사진 크기 그대로 (여백 없음)</option>
+            <option value="a4">A4 용지에 맞추기 (세로/가로 자동)</option>
+          </select>
+        </div>
+        <div class="opt-row">
+          <span>3단계: PDF 파일 이름</span>
+          <input type="text" id="pdfFileName" value="변환문서" style="width: 170px;" />
+        </div>
+        <button class="btn-primary" id="makePdfBtn">4단계: PDF 만들기 및 저장</button>
+      </div>
+
+      <div class="sort-hint" id="imgSortHint">
+        💡 <strong>순서 바꾸기:</strong> 왼쪽 <strong>☰</strong>를 잡고 위아래로 끌거나, 파란 <strong>숫자 칸</strong>에 원하는 순번을 직접 입력하세요.
+      </div>
+      <div class="file-list" id="imgList"></div>
+    </div>
+
+    <!-- 3. PDF 병합 패널 -->
+    <div class="panel" id="mergePanel">
+      <h1>문서(.pdf) 여러 개 → 한 개(.pdf) 합치기</h1>
+      <p class="desc">여러 개의 .pdf 파일을 골라 순서를 맞춘 뒤 페이지 순서대로 합쳐 새 .pdf 파일로 저장합니다.</p>
+
+      <label class="upload-box">
+        <strong>1단계: 합칠 PDF 파일 고르기</strong>
+        <span>여러 번 눌러서 추가 가능 · 드래그 또는 순번 입력으로 순서 변경</span>
+        <input type="file" id="mergePdfInput" accept="application/pdf,*/*" multiple />
+      </label>
+
+      <div class="options-box" id="mergeOptions" style="display:none;">
+        <div class="opt-row">
+          <span>선택 현황</span>
+          <strong id="mergeSummary" style="font-size:0.83rem; color:var(--primary);">0개 · 0페이지</strong>
+        </div>
+        <div class="opt-row">
+          <span>2단계: PDF 파일 이름</span>
+          <input type="text" id="mergeFileName" value="병합문서" style="width: 170px;" />
+        </div>
+        <button class="btn-primary" id="doMergeBtn">3단계: PDF 하나로 합쳐서 저장</button>
+      </div>
+
+      <div class="sort-hint" id="mergeSortHint">
+        💡 <strong>순서 바꾸기:</strong> 왼쪽 <strong>☰</strong>를 잡고 위아래로 끌거나, 파란 <strong>숫자 칸</strong>에 원하는 순번을 직접 입력하세요.
+      </div>
+      <div class="file-list" id="mergeList"></div>
+    </div>
+
+    <!-- 4. HTML -> PDF 패널 -->
+    <div class="panel" id="htmlPdfPanel">
+      <h1>웹문서(.html) → 배경 포함(.pdf) 인쇄</h1>
+      <p class="desc">.html 파일을 선택하면 인쇄 시 사라지는 형광펜·박스 배경색을 강제 출력하도록 세팅하고 PDF 인쇄창을 엽니다.</p>
+
+      <label class="upload-box">
+        <strong>1단계: HTML 파일 선택하기</strong>
+        <span>고르는 즉시 배경·형광펜 살리기 세팅이 적용됩니다</span>
+        <input type="file" id="htmlFileInput" accept=".html,.htm,text/html,*/*" />
+      </label>
+
+      <div class="options-box" id="htmlOptions" style="display:none;">
+        <div class="sort-item" style="padding: 8px 10px;">
+          <div class="html-badge">HTML</div>
+          <div class="item-info">
+            <div class="item-name" id="htmlLoadedName">문서.html</div>
+            <div class="item-meta" id="htmlLoadedMeta">배경·형광펜 강제 출력 적용 완료</div>
+          </div>
+        </div>
+
+        <label class="chk-label">
+          <input type="checkbox" id="preventPageBreakChk" checked />
+          <span>박스나 표가 페이지 중간에서 뚝 잘리지 않게 보호</span>
+        </label>
+
+        <button class="btn-primary" id="printHtmlPdfBtn">2단계: PDF 인쇄창 열기 (배경 포함)</button>
+        <button class="btn-outline" id="downloadPatchedHtmlBtn">별도 저장: 인쇄용 HTML 파일로 따로 받기</button>
+
+        <div class="hint-box">
+          💡 인쇄창이 뜨면 프린터 목록에서 <strong>[PDF로 저장]</strong>을 누르세요. 파일 이름은 선택한 HTML 이름으로 자동 맞춰집니다.
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 1GB+ 대용량 PDF 로컬 OCR·검색 & 무료 Gemini AI & 검색 가능 PDF 내보내기 패널 -->
+    <div class="panel" id="ocrPanel">
+      <h1>스캔 PDF(.pdf) → 1단/2단 OCR · AI 정밀인식 · 검색 · PDF 저장</h1>
+      <p class="desc">1GB+ 대용량 PDF를 스트리밍으로 열어 50쪽 단위로 문자인식(OCR)하고 즉시 검색하거나, 오탈자 페이지·구간만 무료 Gemini AI로 정밀 교정하고 검색 가능한 PDF·마크다운으로 저장합니다.</p>
+
+      <!-- 무료 AI (Gemini API) 연결 카드 -->
+      <div class="api-box">
+        <div class="api-head">
+          <span class="api-title">✨ 무료 AI (Gemini API) 정밀 인식</span>
+          <span id="geminiApiStatusPill" class="api-status-pill">미연결 (로컬 OCR 모드)</span>
+        </div>
+        <div class="api-input-row">
+          <input type="password" id="geminiApiKeyInput" placeholder="Google AI Studio 무료 API 키 입력 (AIza...)" autocomplete="off" />
+          <button type="button" id="btnSaveGeminiKey" class="api-small-btn">키 저장</button>
+          <button type="button" id="btnClearGeminiKey" class="api-small-btn ghost">삭제</button>
+        </div>
+        <div style="font-size:0.73rem; color:#5b21b6; line-height:1.4;">
+          🔒 API 키는 서버로 전송되지 않고 내 브라우저 <strong>localStorage</strong>에만 안전하게 저장됩니다. 2단·표·흐린 스캔 페이지만 골라 AI로 다시 읽고 덮어쓰세요.
+        </div>
+      </div>
+
+      <!-- 인덱스(.json) 백업/복원 바 -->
+      <div class="ocr-top-bar">
+        <button type="button" class="ocr-mini-btn" id="btnExportOcrJson" disabled>
+          📥 인덱스 내보내기 (.json)
+        </button>
+        <label class="ocr-mini-btn" style="cursor:pointer;">
+          📤 인덱스 가져오기 (.json)
+          <input type="file" id="inputImportOcrJson" accept=".json,application/json" />
+        </label>
+      </div>
+
+      <!-- 1단계: 대용량 PDF 파일 열기 -->
+      <label class="upload-box" id="ocrDropZone">
+        <strong>1단계: 대용량 이미지 PDF 선택하기 (1GB+ 지원)</strong>
+        <span>원본 파일 전체를 메모리에 올리지 않고 스트리밍으로 읽으며, 인식 결과는 자동 저장됩니다</span>
+        <input type="file" id="ocrPdfInput" accept="application/pdf,.pdf,*/*" />
+      </label>
+
+      <!-- 2~4단계: OCR 설정 및 50쪽 단위 배치 실행 -->
+      <div class="options-box" id="ocrControlBox" style="display:none;">
+        <div class="sort-item" style="padding: 8px 10px;">
+          <div class="pdf-badge">PDF</div>
+          <div class="item-info">
+            <div class="item-name" id="ocrFileName">문서.pdf</div>
+            <div class="item-meta" id="ocrFileMeta">0 MB · 총 0페이지</div>
+          </div>
+          <button type="button" class="icon-btn del" id="btnClearOcrCache" title="이 문서의 저장된 OCR 기록 삭제">초기화</button>
+        </div>
+
+        <div class="ocr-stat-grid">
+          <div class="ocr-stat-box">
+            <div class="ocr-stat-label">파일 크기</div>
+            <div class="ocr-stat-val" id="ocrStatSize">-</div>
+          </div>
+          <div class="ocr-stat-box">
+            <div class="ocr-stat-label">전체 페이지</div>
+            <div class="ocr-stat-val" id="ocrStatTotal">-</div>
+          </div>
+          <div class="ocr-stat-box">
+            <div class="ocr-stat-label">인식 완료</div>
+            <div class="ocr-stat-val accent" id="ocrStatDone">0쪽</div>
+          </div>
+        </div>
+
+        <div class="opt-row">
+          <span>2단계: 인식 언어</span>
+          <select id="ocrLangSelect">
+            <option value="kor+eng" selected>한국어 + 영어 (추천)</option>
+            <option value="kor">한국어만 (빠름)</option>
+            <option value="eng">영어만 (빠름)</option>
+          </select>
+        </div>
+
+        <div class="opt-row">
+          <span>단(Column) 레이아웃</span>
+          <select id="ocrLayoutSelect">
+            <option value="auto" selected>자동 감지 (1단/2단)</option>
+            <option value="1col">1단 (기본)</option>
+            <option value="2col">2단 (좌→우 순서)</option>
+          </select>
+        </div>
+
+        <div class="opt-row">
+          <span>인식 해상도(배율)</span>
+          <select id="ocrScaleSelect">
+            <option value="1.5">1.5x (모바일 추천·빠름)</option>
+            <option value="2.0" selected>2.0x (표준·정확도 균형)</option>
+            <option value="2.5">2.5x (작은 글씨·고화질)</option>
+          </select>
+        </div>
+
+        <div class="opt-row">
+          <span>이미지 전처리 (스캔 보정)</span>
+          <select id="ocrPreprocessSelect">
+            <option value="none" selected>사용 안 함 (원본 화질)</option>
+            <option value="contrast">대비 강화 (흐릿한 글자 선명하게)</option>
+            <option value="binarize">흑백 이진화 (회색 배경·노이즈 제거)</option>
+          </select>
+        </div>
+
+        <div class="opt-row" style="flex-wrap: wrap;">
+          <span>3단계: 인식 범위 (50쪽 단위 추천)</span>
+          <div class="preset-group">
+            <button type="button" class="preset-chip" id="btnPresetNext50">+50쪽 이어하기</button>
+            <button type="button" class="preset-chip" id="btnPreset30">+30쪽</button>
+            <button type="button" class="preset-chip" id="btnPresetAll">전체 범위</button>
+          </div>
+        </div>
+
+        <div class="opt-row">
+          <span style="font-size:0.78rem; color:var(--sub);">시작 ~ 끝 페이지</span>
+          <div class="range-inputs">
+            <input type="number" id="ocrStartPage" min="1" value="1" />
+            <span>~</span>
+            <input type="number" id="ocrEndPage" min="1" value="50" />
+            <span style="font-size:0.78rem;">쪽</span>
+          </div>
+        </div>
+
+        <label class="chk-label">
+          <input type="checkbox" id="ocrOverwriteChk" />
+          <span>이미 인식된 페이지도 다시 인식(덮어쓰기)</span>
+        </label>
+
+        <div class="ocr-action-row">
+          <button type="button" class="btn-primary" id="btnStartOcr">4단계: OCR 시작</button>
+          <button type="button" class="btn-outline" id="btnOverwriteRangeOcr" title="체크박스 설정과 무관하게 위 시작~끝 구간을 강제 재인식">지정 구간 덮어쓰기</button>
+          <button type="button" class="btn-outline" id="btnPauseOcr" disabled>일시정지</button>
+          <button type="button" class="btn-danger-outline" id="btnStopOcr" disabled>중지</button>
+        </div>
+
+        <button type="button" class="btn-ai" id="btnBatchGeminiOcr">✨ 지정 작업 범위 AI 정밀 인식 (덮어쓰기)</button>
+
+        <!-- 진행 상태 바 -->
+        <div>
+          <div class="progress-wrap"><div class="progress-bar" id="ocrProgressBar"></div></div>
+          <div class="item-footer" style="margin-top:6px;">
+            <span id="ocrStatusMsg">대기 중...</span>
+            <strong id="ocrPctMsg" style="color:var(--primary);">0%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 실시간 키워드 검색 & 전체 텍스트/TXT/MD 내보내기 -->
+      <div class="options-box" id="ocrSearchBox" style="display:none;">
+        <div class="opt-row">
+          <strong style="font-size:0.9rem;">🔎 본문 키워드 즉시 검색</strong>
+          <span id="ocrSearchTargetCount" style="font-size:0.76rem; color:var(--primary); font-weight:700;">인식된 0페이지 대상</span>
+        </div>
+
+        <div class="search-input-wrap">
+          <input type="text" id="ocrSearchInput" class="search-input" placeholder="찾을 단어 입력 (띄어쓰기로 여러 단어 동시 검색)" />
+          <button type="button" id="btnClearOcrSearch" class="search-clear-btn" title="검색어 지우기">✕</button>
+        </div>
+
+        <div id="ocrSearchResults" class="search-results-list">
+          <div class="hint-box" style="text-align:center;">
+            단어를 입력하면 일치하는 페이지와 문맥이 즉시 표시됩니다. 항목을 누르면 아래 뷰어로 바로 이동합니다.
+          </div>
+        </div>
+
+        <div class="bulk-export-row">
+          <button type="button" class="btn-outline" id="btnCopyAllOcrText" disabled>📋 전체 복사</button>
+          <button type="button" class="btn-outline" id="btnDownloadAllOcrTxt" disabled>💾 전체 .txt</button>
+          <button type="button" class="btn-outline" id="btnDownloadAllOcrMd" disabled>📝 마크다운 .md</button>
+        </div>
+      </div>
+
+      <!-- 구간별 검색 가능한 PDF(.pdf) 내보내기 -->
+      <div class="options-box" id="searchablePdfBox" style="display:none;">
+        <div class="opt-row">
+          <strong style="font-size:0.9rem;">📄 구간별 검색 가능한 PDF(.pdf) 내보내기</strong>
+          <span id="searchablePdfReadyCount" style="font-size:0.75rem; color:var(--success); font-weight:700;">인식됨 0쪽</span>
+        </div>
+
+        <div class="opt-row">
+          <span>내보낼 페이지 범위</span>
+          <div class="range-inputs">
+            <input type="number" id="exportPdfStartPage" min="1" value="1" />
+            <span>~</span>
+            <input type="number" id="exportPdfEndPage" min="1" value="50" />
+            <span style="font-size:0.78rem;">쪽</span>
+          </div>
+        </div>
+
+        <div class="opt-row">
+          <span>저장 파일 이름</span>
+          <input type="text" id="searchablePdfFileName" value="검색가능문서" style="width: 170px;" />
+        </div>
+
+        <div class="warn-box">
+          ⚠️ <strong>메모리 및 한글 레이어 안내:</strong> 1~50쪽 등 원하는 구간을 골라 투명 한글·영문 텍스트 레이어가 심어진 검색 가능 PDF로 저장합니다. (최초 1회 한글 폰트를 자동 로드하며, 모바일에서는 50~100쪽 구간 단위 저장을 권장합니다.)
+        </div>
+
+        <button type="button" class="btn-primary" id="btnExportSearchablePdf">검색 가능한 PDF(.pdf) 생성 및 저장</button>
+
+        <div>
+          <div class="progress-wrap"><div class="progress-bar" id="exportPdfProgressBar"></div></div>
+          <div class="item-footer" style="margin-top:6px;">
+            <span id="exportPdfStatusMsg">검색 가능한 PDF 내보내기 대기 중</span>
+            <strong id="exportPdfPctMsg" style="color:var(--primary);">0%</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 내장 페이지 이미지 뷰어 & 추출 텍스트 직접 수정 -->
+      <div class="viewer-box" id="ocrViewerBox" style="display:none;">
+        <div class="viewer-toolbar">
+          <div class="viewer-nav">
+            <button type="button" class="icon-btn" id="btnOcrPrevPage">◀</button>
+            <input type="number" id="ocrViewerPageInput" min="1" value="1" />
+            <span style="font-size:0.78rem; color:var(--sub);">/ <span id="ocrViewerTotalPages">0</span></span>
+            <button type="button" class="icon-btn" id="btnOcrNextPage">▶</button>
+          </div>
+          <div class="viewer-nav">
+            <button type="button" class="icon-btn" id="btnOcrZoomOut" title="축소">－</button>
+            <span id="ocrZoomLabel" style="font-size:0.76rem; font-weight:700; min-width:38px; text-align:center;">100%</span>
+            <button type="button" class="icon-btn" id="btnOcrZoomIn" title="확대">＋</button>
+            <button type="button" class="preset-chip" id="btnOcrSinglePage" style="margin-left:4px;">이 쪽만 OCR</button>
+            <button type="button" class="preset-chip ai-chip" id="btnSingleGeminiOcr">✨ AI 읽기</button>
+          </div>
+        </div>
+
+        <div class="viewer-canvas-wrap" id="ocrCanvasWrap">
+          <canvas id="ocrViewerCanvas"></canvas>
+        </div>
+
+        <div class="viewer-text-box">
+          <div class="viewer-text-head">
+            <span style="font-size:0.78rem; font-weight:700;">
+              현재 페이지 추출 텍스트 (직접 수정 가능)
+              <span id="ocrPageStatusTag" style="font-weight:600; color:var(--sub); margin-left:4px;">(미인식)</span>
+            </span>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="preset-chip" id="btnSaveEditedPageText" style="border-color:#16a34a; color:#15803d; background:#f0fdf4;">💾 수정 저장</button>
+              <button type="button" class="preset-chip" id="btnCopyOcrPageText" disabled>📋 텍스트 복사</button>
+            </div>
+          </div>
+          <textarea id="ocrPageTextArea" rows="6" placeholder="이 페이지의 추출된 텍스트가 여기에 표시됩니다. 오탈자를 직접 고친 뒤 [수정 저장]을 누르면 DB에 즉시 반영됩니다."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toastBox" class="toast-msg"></div>
+
+  <!-- HTML 인쇄용 숨김 프레임 -->
+  <iframe id="htmlPrintFrame" style="position:fixed; right:0; bottom:0; width:0; height:0; border:0; visibility:hidden;"></iframe>
+
+  <script>
+    // 탭 전환 로직
+    const mainCard = document.getElementById('mainCard');
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+
+        if (btn.dataset.tab === 'ocrPanel') {
+          mainCard.classList.add('wide-ocr');
+          if (OcrState.pdfDoc) {
+            renderOcrViewerPage(OcrState.currentPage);
+          }
+        } else {
+          mainCard.classList.remove('wide-ocr');
+        }
+      });
+    });
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.style.display = 'block';
+      clearTimeout(box._timer);
+      box._timer = setTimeout(() => {
+        box.style.display = 'none';
+      }, 3800);
+    }
+
+    /* ==========================================
+       공통 드래그 정렬 헬퍼 (터치/마우스 모두 지원)
+    ========================================== */
+    function attachPointerDrag(container, items, renderFn) {
+      let dragIdx = null;
+      let currentTargetIdx = null;
+
+      container.querySelectorAll('.drag-handle').forEach((handle, idx) => {
+        handle.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          dragIdx = idx;
+          currentTargetIdx = idx;
+          const row = handle.closest('.sort-item');
+          row.classList.add('dragging');
+          handle.setPointerCapture(e.pointerId);
+
+          const onMove = (ev) => {
+            const rows = Array.from(container.querySelectorAll('.sort-item'));
+            rows.forEach((r) => r.classList.remove('drag-over'));
+            for (let i = 0; i < rows.length; i++) {
+              const rect = rows[i].getBoundingClientRect();
+              if (ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
+                currentTargetIdx = i;
+                if (i !== dragIdx) rows[i].classList.add('drag-over');
+                break;
+              }
+            }
+          };
+
+          const onUp = () => {
+            handle.removeEventListener('pointermove', onMove);
+            handle.removeEventListener('pointerup', onUp);
+            handle.removeEventListener('pointercancel', onUp);
+            if (dragIdx !== null && currentTargetIdx !== null && dragIdx !== currentTargetIdx) {
+              const [moved] = items.splice(dragIdx, 1);
+              items.splice(currentTargetIdx, 0, moved);
+            }
+            renderFn();
+          };
+
+          handle.addEventListener('pointermove', onMove);
+          handle.addEventListener('pointerup', onUp);
+          handle.addEventListener('pointercancel', onUp);
+        });
+      });
+    }
+
+    /* ==========================================
+       1. MP4 -> M4A 오디오 추출 기능
+    ========================================== */
+    const videoInput = document.getElementById('videoInput');
+    const videoList = document.getElementById('videoList');
+    const videoControls = document.getElementById('videoControls');
+    const downloadAllAudioBtn = document.getElementById('downloadAllAudioBtn');
+
+    let completedAudio = [];
+    let isProcessingAudio = false;
+
+    videoInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files);
+      if (!files.length || isProcessingAudio) return;
+
+      isProcessingAudio = true;
+      videoList.innerHTML = '';
+      completedAudio = [];
+      videoControls.style.display = 'flex';
+      downloadAllAudioBtn.disabled = true;
+      downloadAllAudioBtn.textContent = `변환 진행 중... (0/${files.length})`;
+
+      const itemsUI = files.map((file) => {
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+        const el = document.createElement('div');
+        el.className = 'file-item';
+        el.innerHTML = `
+          <div class="item-header">
+            <div class="item-title">${file.name}</div>
+            <div class="item-size">${sizeMB} MB</div>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar"></div></div>
+          <div class="item-footer">
+            <span class="status">대기 중...</span>
+            <a class="dl-link">저장하기</a>
+          </div>
+        `;
+        videoList.appendChild(el);
+        return {
+          file,
+          bar: el.querySelector('.progress-bar'),
+          status: el.querySelector('.status'),
+          link: el.querySelector('.dl-link')
+        };
+      });
+
+      for (let i = 0; i < itemsUI.length; i++) {
+        const item = itemsUI[i];
+        let lastErr = '';
+        let result = null;
+
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            result = await extractSingleFile(item.file, (pct, msg) => {
+              item.bar.style.width = pct + '%';
+              item.status.textContent = attempt > 1 ? `${msg} (재시도 ${attempt}/3)` : msg;
+            });
+            break;
+          } catch (err) {
+            lastErr = err.message || '알 수 없는 오류';
+            if (attempt < 3) {
+              item.bar.style.width = '0%';
+              item.status.textContent = `읽기 재시도 준비 중... (${attempt}/3)`;
+              await new Promise((r) => setTimeout(r, 400));
+            }
+          }
+        }
+
+        if (result) {
+          item.bar.style.width = '100%';
+          item.bar.style.background = '#16a34a';
+          const isOver = parseFloat(result.sizeMB) > 200;
+          item.status.innerHTML = isOver
+            ? `<span class="badge-warn">완료 (${result.sizeMB}MB · 200MB 초과)</span>`
+            : `<span class="badge-ok">완료 (${result.sizeMB}MB · 업로드 가능)</span>`;
+
+          item.link.href = result.url;
+          item.link.download = result.outName;
+          item.link.style.display = 'inline-block';
+
+          completedAudio.push({ url: result.url, name: result.outName });
+        } else {
+          item.bar.style.background = '#dc2626';
+          item.status.textContent = `❌ 실패: ${lastErr}`;
+        }
+
+        downloadAllAudioBtn.textContent = `변환 진행 중... (${i + 1}/${files.length})`;
+      }
+
+      isProcessingAudio = false;
+      if (completedAudio.length > 0) {
+        downloadAllAudioBtn.disabled = false;
+        downloadAllAudioBtn.textContent = `📥 전체 다운로드 (${completedAudio.length}개)`;
+      } else {
+        downloadAllAudioBtn.textContent = '추출 가능한 파일 없음';
+      }
+    });
+
+    downloadAllAudioBtn.addEventListener('click', () => {
+      completedAudio.forEach((item, idx) => {
+        setTimeout(() => {
+          const a = document.createElement('a');
+          a.href = item.url;
+          a.download = item.name;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }, idx * 700);
+      });
+    });
+
+    async function readChunkBuffer(file, start, end) {
+      const slice = file.slice(start, end);
+      if (typeof slice.arrayBuffer === 'function') {
+        return await slice.arrayBuffer();
+      }
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.onerror = () => reject(new Error('파일 읽기 오류'));
+        reader.readAsArrayBuffer(slice);
+      });
+    }
+
+    function extractSingleFile(file, onProgress) {
+      return new Promise(async (resolve, reject) => {
+        const mp4boxfile = MP4Box.createFile();
+        const outFile = MP4Box.createFile();
+        let audioTrackId = null;
+        let outTrackId = null;
+        let totalSamples = 0;
+        let processedSamples = 0;
+        let settled = false;
+
+        const fail = (msg) => {
+          if (!settled) {
+            settled = true;
+            reject(new Error(msg));
+          }
+        };
+
+        mp4boxfile.onError = () => fail('파일 분석 오류');
+
+        mp4boxfile.onReady = (info) => {
+          const audioTrack = info.audioTracks[0];
+          if (!audioTrack) {
+            fail('오디오 트랙 없음');
+            return;
+          }
+
+          audioTrackId = audioTrack.id;
+          totalSamples = audioTrack.nb_samples;
+
+          const trak = mp4boxfile.getTrackById(audioTrackId);
+          const entry = trak.mdia.minf.stbl.stsd.entries[0];
+
+          outTrackId = outFile.addTrack({
+            timescale: audioTrack.timescale,
+            duration: audioTrack.duration,
+            media_duration: audioTrack.duration,
+            nb_samples: audioTrack.nb_samples,
+            hdlr: 'soun',
+            type: audioTrack.codec.split('.')[0],
+            samplerate: audioTrack.audio.sample_rate,
+            channel_count: audioTrack.audio.channel_count,
+            samplesize: audioTrack.audio.sample_size,
+            esds: entry.esds
+          });
+
+          mp4boxfile.setExtractionOptions(audioTrackId, null, { nbSamples: 500 });
+          mp4boxfile.start();
+        };
+
+        mp4boxfile.onSamples = (id, user, samples) => {
+          for (const s of samples) {
+            outFile.addSample(outTrackId, s.data, {
+              duration: s.duration,
+              dts: s.dts,
+              cts: s.cts,
+              is_sync: s.is_sync
+            });
+          }
+          processedSamples += samples.length;
+          const pct = Math.min(99, Math.round((processedSamples / totalSamples) * 100));
+          onProgress(pct, `추출 중... (${pct}%)`);
+        };
+
+        const chunkSize = 8 * 1024 * 1024;
+        let offset = 0;
+
+        try {
+          while (offset < file.size && !settled) {
+            const buf = await readChunkBuffer(file, offset, Math.min(offset + chunkSize, file.size));
+            buf.fileStart = offset;
+            offset += buf.byteLength;
+            mp4boxfile.appendBuffer(buf);
+            await new Promise((r) => setTimeout(r, 0));
+          }
+
+          if (settled) return;
+
+          mp4boxfile.flush();
+          const stream = new DataStream();
+          stream.endianness = DataStream.BIG_ENDIAN;
+          outFile.write(stream);
+
+          const blob = new Blob([stream.buffer], { type: 'audio/mp4' });
+          const url = URL.createObjectURL(blob);
+          const sizeMB = (blob.size / (1024 * 1024)).toFixed(1);
+          const baseName = file.name.replace(/\.[^/.]+$/, '');
+
+          settled = true;
+          resolve({ url, sizeMB, outName: `${baseName}.m4a` });
+        } catch (err) {
+          fail(err && err.message ? err.message : '파일 읽기 오류');
+        }
+      });
+    }
+
+    /* ==========================================
+       2. JPG/PNG -> PDF 변환 기능
+    ========================================== */
+    const imgInput = document.getElementById('imgInput');
+    const imgList = document.getElementById('imgList');
+    const pdfOptions = document.getElementById('pdfOptions');
+    const pageSizeSelect = document.getElementById('pageSizeSelect');
+    const pdfFileName = document.getElementById('pdfFileName');
+    const makePdfBtn = document.getElementById('makePdfBtn');
+
+    let selectedImages = [];
+
+    imgInput.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files).filter((f) => f.type.startsWith('image/'));
+      if (!files.length) return;
+
+      files.forEach((file) => {
+        selectedImages.push({
+          file,
+          url: URL.createObjectURL(file)
+        });
+      });
+
+      if (selectedImages.length === files.length && files[0]) {
+        pdfFileName.value = files[0].name.replace(/\.[^/.]+$/, '');
+      }
+
+      renderImageList();
+      imgInput.value = '';
+    });
+
+    function renderImageList() {
+      imgList.innerHTML = '';
+      pdfOptions.style.display = selectedImages.length > 0 ? 'flex' : 'none';
+      document.getElementById('imgSortHint').style.display = selectedImages.length > 1 ? 'block' : 'none';
+
+      selectedImages.forEach((item, idx) => {
+        const sizeKB = (item.file.size / 1024).toFixed(0);
+        const el = document.createElement('div');
+        el.className = 'sort-item';
+        el.innerHTML = `
+          <div class="drag-handle" title="길게 눌러 드래그로 순서 변경">☰</div>
+          <input type="number" class="order-num-input" min="1" max="${selectedImages.length}" value="${idx + 1}" title="순번 직접 입력" />
+          <img class="img-thumb" src="${item.url}" alt="" />
+          <div class="item-info">
+            <div class="item-name">${item.file.name}</div>
+            <div class="item-meta">${sizeKB} KB</div>
+          </div>
+          <div class="item-actions">
+            <button class="icon-btn up-btn" title="한 칸 위로" ${idx === 0 ? 'disabled' : ''}>▲</button>
+            <button class="icon-btn down-btn" title="한 칸 아래로" ${idx === selectedImages.length - 1 ? 'disabled' : ''}>▼</button>
+            <button class="icon-btn del del-btn" title="목록에서 빼기">삭제</button>
+          </div>
+        `;
+
+        el.querySelector('.order-num-input').addEventListener('change', (e) => {
+          let target = parseInt(e.target.value, 10);
+          if (isNaN(target)) return renderImageList();
+          target = Math.max(1, Math.min(selectedImages.length, target)) - 1;
+          if (target !== idx) {
+            const [moved] = selectedImages.splice(idx, 1);
+            selectedImages.splice(target, 0, moved);
+          }
+          renderImageList();
+        });
+
+        el.querySelector('.up-btn').addEventListener('click', () => {
+          [selectedImages[idx - 1], selectedImages[idx]] = [selectedImages[idx], selectedImages[idx - 1]];
+          renderImageList();
+        });
+        el.querySelector('.down-btn').addEventListener('click', () => {
+          [selectedImages[idx + 1], selectedImages[idx]] = [selectedImages[idx], selectedImages[idx + 1]];
+          renderImageList();
+        });
+        el.querySelector('.del-btn').addEventListener('click', () => {
+          URL.revokeObjectURL(item.url);
+          selectedImages.splice(idx, 1);
+          renderImageList();
+        });
+
+        imgList.appendChild(el);
+      });
+
+      attachPointerDrag(imgList, selectedImages, renderImageList);
+    }
+
+    function imageToJpegBytes(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+
+          canvas.toBlob(async (blob) => {
+            if (!blob) return reject(new Error('이미지 변환 실패'));
+            const buf = await blob.arrayBuffer();
+            resolve({ bytes: buf, width: canvas.width, height: canvas.height });
+          }, 'image/jpeg', 0.92);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('이미지 로드 실패'));
+        };
+        img.src = url;
+      });
+    }
+
+    makePdfBtn.addEventListener('click', async () => {
+      if (!selectedImages.length) return;
+      makePdfBtn.disabled = true;
+      makePdfBtn.textContent = 'PDF 생성 중...';
+
+      try {
+        const { PDFDocument } = PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const mode = pageSizeSelect.value;
+
+        for (let i = 0; i < selectedImages.length; i++) {
+          makePdfBtn.textContent = `PDF 생성 중... (${i + 1}/${selectedImages.length})`;
+          const item = selectedImages[i];
+          const { bytes, width, height } = await imageToJpegBytes(item.file);
+          const jpgImage = await pdfDoc.embedJpg(bytes);
+
+          if (mode === 'fit') {
+            const page = pdfDoc.addPage([width, height]);
+            page.drawImage(jpgImage, { x: 0, y: 0, width, height });
+          } else {
+            const isLandscape = width > height;
+            const pageW = isLandscape ? 841.89 : 595.28;
+            const pageH = isLandscape ? 595.28 : 841.89;
+            const margin = 20;
+            const maxW = pageW - margin * 2;
+            const maxH = pageH - margin * 2;
+            const scale = Math.min(maxW / width, maxH / height);
+            const drawW = width * scale;
+            const drawH = height * scale;
+
+            const page = pdfDoc.addPage([pageW, pageH]);
+            page.drawImage(jpgImage, {
+              x: (pageW - drawW) / 2,
+              y: (pageH - drawH) / 2,
+              width: drawW,
+              height: drawH
+            });
+          }
+        }
+
+        const pdfBytes = await pdfDoc.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const name = (pdfFileName.value.trim() || '변환문서').replace(/\.pdf$/i, '') + '.pdf';
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (err) {
+        showToast('PDF 생성 중 오류가 발생했습니다: ' + err.message);
+      } finally {
+        makePdfBtn.disabled = false;
+        makePdfBtn.textContent = '4단계: PDF 만들기 및 저장';
+      }
+    });
+
+    /* ==========================================
+       3. PDF 병합 기능
+    ========================================== */
+    const mergePdfInput = document.getElementById('mergePdfInput');
+    const mergeList = document.getElementById('mergeList');
+    const mergeOptions = document.getElementById('mergeOptions');
+    const mergeSummary = document.getElementById('mergeSummary');
+    const mergeFileName = document.getElementById('mergeFileName');
+    const doMergeBtn = document.getElementById('doMergeBtn');
+
+    let selectedPdfs = [];
+
+    mergePdfInput.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files).filter(
+        (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+      );
+      if (!files.length) return;
+
+      const wasEmpty = selectedPdfs.length === 0;
+      const { PDFDocument } = PDFLib;
+
+      for (const file of files) {
+        try {
+          const bytes = await file.arrayBuffer();
+          const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+          selectedPdfs.push({
+            file,
+            bytes,
+            pageCount: doc.getPageCount()
+          });
+        } catch (err) {
+          showToast(`'${file.name}' 파일을 읽을 수 없습니다. (암호화 또는 손상된 PDF)`);
+        }
+      }
+
+      if (wasEmpty && selectedPdfs.length > 0) {
+        mergeFileName.value = selectedPdfs[0].file.name.replace(/\.pdf$/i, '') + '_병합';
+      }
+
+      renderMergeList();
+      mergePdfInput.value = '';
+    });
+
+    function renderMergeList() {
+      mergeList.innerHTML = '';
+      mergeOptions.style.display = selectedPdfs.length > 0 ? 'flex' : 'none';
+      document.getElementById('mergeSortHint').style.display = selectedPdfs.length > 1 ? 'block' : 'none';
+
+      const totalPages = selectedPdfs.reduce((sum, item) => sum + item.pageCount, 0);
+      mergeSummary.textContent = `${selectedPdfs.length}개 파일 · 총 ${totalPages}페이지`;
+
+      selectedPdfs.forEach((item, idx) => {
+        const sizeMB = (item.file.size / (1024 * 1024)).toFixed(2);
+        const el = document.createElement('div');
+        el.className = 'sort-item';
+        el.innerHTML = `
+          <div class="drag-handle" title="길게 눌러 드래그로 순서 변경">☰</div>
+          <input type="number" class="order-num-input" min="1" max="${selectedPdfs.length}" value="${idx + 1}" title="순번 직접 입력" />
+          <div class="pdf-badge">PDF</div>
+          <div class="item-info">
+            <div class="item-name">${item.file.name}</div>
+            <div class="item-meta">${item.pageCount}페이지 · ${sizeMB} MB</div>
+          </div>
+          <div class="item-actions">
+            <button class="icon-btn up-btn" title="한 칸 위로" ${idx === 0 ? 'disabled' : ''}>▲</button>
+            <button class="icon-btn down-btn" title="한 칸 아래로" ${idx === selectedPdfs.length - 1 ? 'disabled' : ''}>▼</button>
+            <button class="icon-btn del del-btn" title="목록에서 빼기">삭제</button>
+          </div>
+        `;
+
+        el.querySelector('.order-num-input').addEventListener('change', (e) => {
+          let target = parseInt(e.target.value, 10);
+          if (isNaN(target)) return renderMergeList();
+          target = Math.max(1, Math.min(selectedPdfs.length, target)) - 1;
+          if (target !== idx) {
+            const [moved] = selectedPdfs.splice(idx, 1);
+            selectedPdfs.splice(target, 0, moved);
+          }
+          renderMergeList();
+        });
+
+        el.querySelector('.up-btn').addEventListener('click', () => {
+          [selectedPdfs[idx - 1], selectedPdfs[idx]] = [selectedPdfs[idx], selectedPdfs[idx - 1]];
+          renderMergeList();
+        });
+        el.querySelector('.down-btn').addEventListener('click', () => {
+          [selectedPdfs[idx + 1], selectedPdfs[idx]] = [selectedPdfs[idx], selectedPdfs[idx + 1]];
+          renderMergeList();
+        });
+        el.querySelector('.del-btn').addEventListener('click', () => {
+          selectedPdfs.splice(idx, 1);
+          renderMergeList();
+        });
+
+        mergeList.appendChild(el);
+      });
+
+      attachPointerDrag(mergeList, selectedPdfs, renderMergeList);
+    }
+
+    doMergeBtn.addEventListener('click', async () => {
+      if (!selectedPdfs.length) return;
+      doMergeBtn.disabled = true;
+      doMergeBtn.textContent = 'PDF 병합 중...';
+
+      try {
+        const { PDFDocument } = PDFLib;
+        const mergedPdf = await PDFDocument.create();
+
+        for (let i = 0; i < selectedPdfs.length; i++) {
+          doMergeBtn.textContent = `병합 중... (${i + 1}/${selectedPdfs.length})`;
+          const srcDoc = await PDFDocument.load(selectedPdfs[i].bytes, { ignoreEncryption: true });
+          const copiedPages = await mergedPdf.copyPages(srcDoc, srcDoc.getPageIndices());
+          copiedPages.forEach((page) => mergedPdf.addPage(page));
+        }
+
+        const mergedBytes = await mergedPdf.save();
+        const blob = new Blob([mergedBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const name = (mergeFileName.value.trim() || '병합문서').replace(/\.pdf$/i, '') + '.pdf';
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (err) {
+        showToast('PDF 병합 중 오류가 발생했습니다: ' + err.message);
+      } finally {
+        doMergeBtn.disabled = false;
+        doMergeBtn.textContent = '3단계: PDF 하나로 합쳐서 저장';
+      }
+    });
+
+    /* ==========================================
+       4. HTML -> 배경 포함 PDF 인쇄 기능
+    ========================================== */
+    const htmlFileInput = document.getElementById('htmlFileInput');
+    const htmlOptions = document.getElementById('htmlOptions');
+    const htmlLoadedName = document.getElementById('htmlLoadedName');
+    const htmlLoadedMeta = document.getElementById('htmlLoadedMeta');
+    const preventPageBreakChk = document.getElementById('preventPageBreakChk');
+    const printHtmlPdfBtn = document.getElementById('printHtmlPdfBtn');
+    const downloadPatchedHtmlBtn = document.getElementById('downloadPatchedHtmlBtn');
+    const htmlPrintFrame = document.getElementById('htmlPrintFrame');
+
+    let currentHtmlText = '';
+    let currentHtmlFileName = '';
+
+    function buildPatchedHtml(rawHtml, preventBreak) {
+      const breakCss = preventBreak
+        ? `
+          table, tr, blockquote, pre, .box, .card, .callout, .note, [class*="box"], [class*="card"] {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+          }
+          h1, h2, h3, h4 {
+            break-after: avoid !important;
+            page-break-after: avoid !important;
+          }
+        `
+        : '';
+
+      const printStyleTag = `
+<style id="forced-print-bg-style">
+  @media print {
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+    ${breakCss}
+  }
+</style>`;
+
+      if (/<\/head>/i.test(rawHtml)) {
+        return rawHtml.replace(/<\/head>/i, `${printStyleTag}
+</head>`);
+      } else if (/<body[^>]*>/i.test(rawHtml)) {
+        return rawHtml.replace(/<body[^>]*>/i, (match) => `${printStyleTag}
+${match}`);
+      }
+      return `${printStyleTag}
+${rawHtml}`;
+    }
+
+    function triggerHtmlPrint() {
+      if (!currentHtmlText) return;
+      const baseName = currentHtmlFileName.replace(/\.[^/.]+$/, '') || '문서';
+      const patched = buildPatchedHtml(currentHtmlText, preventPageBreakChk.checked);
+      const doc = htmlPrintFrame.contentWindow.document;
+      doc.open();
+      doc.write(patched);
+      doc.close();
+
+      const prevTitle = document.title;
+      document.title = baseName;
+      try {
+        doc.title = baseName;
+      } catch (e) {}
+
+      setTimeout(() => {
+        htmlPrintFrame.contentWindow.focus();
+        htmlPrintFrame.contentWindow.print();
+        setTimeout(() => {
+          document.title = prevTitle;
+        }, 1000);
+      }, 300);
+    }
+
+    htmlFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      try {
+        currentHtmlText = await file.text();
+        currentHtmlFileName = file.name;
+        const sizeKB = (file.size / 1024).toFixed(1);
+
+        htmlLoadedName.textContent = file.name;
+        htmlLoadedMeta.textContent = `${sizeKB} KB · 형광펜/배경 강제 출력 적용됨`;
+        htmlOptions.style.display = 'flex';
+
+        triggerHtmlPrint();
+      } catch (err) {
+        showToast('HTML 파일을 읽는 중 오류가 발생했습니다: ' + err.message);
+      } finally {
+        htmlFileInput.value = '';
+      }
+    });
+
+    printHtmlPdfBtn.addEventListener('click', triggerHtmlPrint);
+
+    downloadPatchedHtmlBtn.addEventListener('click', () => {
+      if (!currentHtmlText) return;
+      const patched = buildPatchedHtml(currentHtmlText, preventPageBreakChk.checked);
+      const blob = new Blob([patched], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const baseName = currentHtmlFileName.replace(/\.[^/.]+$/, '') || '문서';
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${baseName}_인쇄용.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    /* ==========================================
+       5. 1GB+ 대용량 PDF 로컬 OCR·검색 & 무료 Gemini AI & 검색 가능 PDF 내보내기
+    ========================================== */
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+
+    const GEMINI_KEY_STORAGE = 'media_pdf_tool_gemini_api_key_v9';
+
+    const OcrState = {
+      pdfDoc: null,
+      objectUrl: null,
+      fileKey: null,
+      fileName: '',
+      fileSize: 0,
+      lastModified: 0,
+      totalPages: 0,
+      currentPage: 1,
+      zoomScale: 1.0,
+      ocrIndex: new Map(),
+      isRunning: false,
+      isPaused: false,
+      stopRequested: false,
+      isExportingPdf: false,
+      worker: null,
+      workerLang: null,
+      renderTask: null,
+      koreanFontBytes: null
+    };
+
+    // 무료 Gemini API 키 관리 (localStorage)
+    const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+    const geminiApiStatusPill = document.getElementById('geminiApiStatusPill');
+
+    function getSavedGeminiKey() {
+      return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+    }
+
+    function refreshGeminiKeyUI() {
+      const saved = getSavedGeminiKey();
+      if (saved) {
+        geminiApiKeyInput.value = saved;
+        geminiApiStatusPill.textContent = '연결됨 (무료 AI 준비 완료)';
+        geminiApiStatusPill.classList.add('connected');
+      } else {
+        geminiApiKeyInput.value = '';
+        geminiApiStatusPill.textContent = '미연결 (로컬 OCR 모드)';
+        geminiApiStatusPill.classList.remove('connected');
+      }
+    }
+    refreshGeminiKeyUI();
+
+    document.getElementById('btnSaveGeminiKey').addEventListener('click', () => {
+      const val = geminiApiKeyInput.value.trim();
+      if (!val) {
+        showToast('API 키를 입력해 주세요.');
+        return;
+      }
+      localStorage.setItem(GEMINI_KEY_STORAGE, val);
+      refreshGeminiKeyUI();
+      showToast('Gemini API 키가 브라우저 로컬에 저장되었습니다!');
+    });
+
+    document.getElementById('btnClearGeminiKey').addEventListener('click', () => {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      refreshGeminiKeyUI();
+      showToast('저장된 Gemini API 키를 삭제했습니다.');
+    });
+
+    function formatFileSize(bytes) {
+      if (!bytes) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const idx = Math.floor(Math.log(bytes) / Math.log(1024));
+      return (bytes / Math.pow(1024, idx)).toFixed(2) + ' ' + units[idx];
+    }
+
+    function escapeHtmlStr(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // IndexedDB 영구 캐시
+    const OCR_DB_NAME = 'MediaPdfToolOcrV7DB';
+    const OCR_DB_VER = 1;
+    const OCR_STORE = 'ocrPagesV7';
+
+    function openOcrDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(OCR_DB_NAME, OCR_DB_VER);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(OCR_STORE)) {
+            const store = db.createObjectStore(OCR_STORE, { keyPath: 'id' });
+            store.createIndex('fileKey', 'fileKey', { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function normalizePageRecord(raw) {
+      if (!raw) return { text: '', layout: '1col', source: 'tesseract', words: [] };
+      if (typeof raw === 'string') {
+        return { text: raw, layout: '1col', source: 'tesseract', words: [] };
+      }
+      return {
+        text: raw.text || '',
+        layout: raw.layout === '2col' ? '2col' : (raw.layout === 'ai' ? 'ai' : '1col'),
+        source: raw.source || (raw.layout === 'ai' ? 'gemini' : 'tesseract'),
+        words: Array.isArray(raw.words) ? raw.words : []
+      };
+    }
+
+    async function saveOcrPageDb(fileKey, pageNum, record) {
+      try {
+        const db = await openOcrDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(OCR_STORE, 'readwrite');
+          tx.objectStore(OCR_STORE).put({
+            id: `${fileKey}::${pageNum}`,
+            fileKey,
+            pageNum,
+            text: record.text || '',
+            layout: record.layout || '1col',
+            source: record.source || 'tesseract',
+            words: record.words || [],
+            updatedAt: Date.now()
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        console.error('IndexedDB 저장 오류:', e);
+      }
+    }
+
+    async function loadOcrPagesDb(fileKey) {
+      try {
+        const db = await openOcrDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(OCR_STORE, 'readonly');
+          const idx = tx.objectStore(OCR_STORE).index('fileKey');
+          const req = idx.getAll(IDBKeyRange.only(fileKey));
+          req.onsuccess = () => {
+            const map = new Map();
+            (req.result || []).forEach((item) => {
+              map.set(item.pageNum, normalizePageRecord(item));
+            });
+            resolve(map);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      } catch (e) {
+        console.error('IndexedDB 조회 오류:', e);
+        return new Map();
+      }
+    }
+
+    async function clearOcrPagesDb(fileKey) {
+      try {
+        const db = await openOcrDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(OCR_STORE, 'readwrite');
+          const store = tx.objectStore(OCR_STORE);
+          const idx = store.index('fileKey');
+          const req = idx.getAllKeys(IDBKeyRange.only(fileKey));
+          req.onsuccess = () => {
+            (req.result || []).forEach((k) => store.delete(k));
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {
+        console.error('IndexedDB 삭제 오류:', e);
+      }
+    }
+
+    // 1GB+ 대용량 PDF 스트리밍 로딩
+    const ocrPdfInput = document.getElementById('ocrPdfInput');
+    ocrPdfInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (OcrState.isRunning) {
+        OcrState.stopRequested = true;
+      }
+      if (OcrState.objectUrl) {
+        URL.revokeObjectURL(OcrState.objectUrl);
+      }
+
+      try {
+        document.getElementById('ocrControlBox').style.display = 'flex';
+        document.getElementById('ocrStatusMsg').textContent = '대용량 PDF 구조를 스트리밍으로 분석하는 중...';
+
+        const objectUrl = URL.createObjectURL(file);
+        const loadingTask = pdfjsLib.getDocument({
+          url: objectUrl,
+          rangeChunkSize: 65536 * 16,
+          disableAutoFetch: true,
+          disableStream: false
+        });
+
+        const pdfDoc = await loadingTask.promise;
+        const fileKey = `${file.name}_${file.size}_${file.lastModified}`;
+
+        OcrState.pdfDoc = pdfDoc;
+        OcrState.objectUrl = objectUrl;
+        OcrState.fileKey = fileKey;
+        OcrState.fileName = file.name;
+        OcrState.fileSize = file.size;
+        OcrState.lastModified = file.lastModified;
+        OcrState.totalPages = pdfDoc.numPages;
+        OcrState.currentPage = 1;
+        OcrState.zoomScale = 1.0;
+
+        let cachedMap = await loadOcrPagesDb(fileKey);
+        if (cachedMap.size === 0) {
+          cachedMap = await loadOcrPagesDb(`${file.name}_${file.size}_0`);
+        }
+        OcrState.ocrIndex = cachedMap;
+
+        const sizeStr = formatFileSize(file.size);
+        document.getElementById('ocrFileName').textContent = file.name;
+        document.getElementById('ocrFileMeta').textContent = `${sizeStr} · 총 ${pdfDoc.numPages}페이지`;
+        document.getElementById('ocrStatSize').textContent = sizeStr;
+        document.getElementById('ocrStatTotal').textContent = `${pdfDoc.numPages}쪽`;
+        updateOcrCountDisplay();
+
+        let nextUnindexed = 1;
+        while (cachedMap.has(nextUnindexed) && nextUnindexed < pdfDoc.numPages) {
+          nextUnindexed++;
+        }
+        document.getElementById('ocrStartPage').max = pdfDoc.numPages;
+        document.getElementById('ocrEndPage').max = pdfDoc.numPages;
+        document.getElementById('ocrStartPage').value = nextUnindexed;
+        document.getElementById('ocrEndPage').value = Math.min(pdfDoc.numPages, nextUnindexed + 49);
+
+        document.getElementById('exportPdfStartPage').max = pdfDoc.numPages;
+        document.getElementById('exportPdfEndPage').max = pdfDoc.numPages;
+        document.getElementById('exportPdfStartPage').value = 1;
+        document.getElementById('exportPdfEndPage').value = Math.min(pdfDoc.numPages, 50);
+        document.getElementById('searchablePdfFileName').value =
+          file.name.replace(/\.pdf$/i, '') + '_검색가능';
+
+        document.getElementById('ocrSearchBox').style.display = 'flex';
+        document.getElementById('searchablePdfBox').style.display = 'flex';
+        document.getElementById('ocrViewerBox').style.display = 'block';
+        document.getElementById('ocrViewerTotalPages').textContent = pdfDoc.numPages;
+        document.getElementById('ocrViewerPageInput').max = pdfDoc.numPages;
+        document.getElementById('ocrZoomLabel').textContent = '100%';
+
+        await renderOcrViewerPage(1);
+
+        if (cachedMap.size > 0) {
+          document.getElementById('ocrStatusMsg').textContent =
+            `이전 기록 ${cachedMap.size}쪽 복원됨 (${nextUnindexed}쪽부터 +50쪽 이어하기 가능)`;
+          showToast(`기존 OCR 기록(${cachedMap.size}쪽)을 불러왔습니다!`);
+          runOcrKeywordSearch();
+        } else {
+          const defaultEnd = Math.min(pdfDoc.numPages, 50);
+          document.getElementById('ocrStatusMsg').textContent =
+            `준비 완료! 기본 1~${defaultEnd}쪽 구간으로 'OCR 시작'을 눌러보세요.`;
+          showToast(`PDF 로드 완료 (총 ${pdfDoc.numPages}페이지)`);
+        }
+      } catch (err) {
+        console.error('PDF 로드 오류:', err);
+        showToast('PDF 파일을 열 수 없습니다: ' + err.message);
+      } finally {
+        ocrPdfInput.value = '';
+      }
+    });
+
+    function updateOcrCountDisplay() {
+      const cnt = OcrState.ocrIndex.size;
+      document.getElementById('ocrStatDone').textContent = `${cnt}쪽`;
+      document.getElementById('ocrSearchTargetCount').textContent = `인식된 ${cnt}페이지 대상`;
+      document.getElementById('searchablePdfReadyCount').textContent = `인식됨 ${cnt} / ${OcrState.totalPages}쪽`;
+      document.getElementById('btnExportOcrJson').disabled = cnt === 0;
+      document.getElementById('btnCopyAllOcrText').disabled = cnt === 0;
+      document.getElementById('btnDownloadAllOcrTxt').disabled = cnt === 0;
+      document.getElementById('btnDownloadAllOcrMd').disabled = cnt === 0;
+    }
+
+    // 범위 프리셋
+    document.getElementById('btnPresetNext50').addEventListener('click', () => {
+      if (!OcrState.pdfDoc) return;
+      let startP = 1;
+      while (OcrState.ocrIndex.has(startP) && startP < OcrState.totalPages) {
+        startP++;
+      }
+      document.getElementById('ocrStartPage').value = startP;
+      document.getElementById('ocrEndPage').value = Math.min(OcrState.totalPages, startP + 49);
+    });
+
+    document.getElementById('btnPreset30').addEventListener('click', () => {
+      if (!OcrState.pdfDoc) return;
+      const s = Math.max(1, parseInt(document.getElementById('ocrStartPage').value, 10) || 1);
+      document.getElementById('ocrEndPage').value = Math.min(OcrState.totalPages, s + 29);
+    });
+
+    document.getElementById('btnPresetAll').addEventListener('click', () => {
+      if (!OcrState.pdfDoc) return;
+      document.getElementById('ocrStartPage').value = 1;
+      document.getElementById('ocrEndPage').value = OcrState.totalPages;
+    });
+
+    // 이미지 전처리 (대비 강화 / 흑백 이진화)
+    function applyCanvasPreprocessing(canvas, mode) {
+      if (!mode || mode === 'none') return;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      if (mode === 'contrast') {
+        const factor = 1.45;
+        for (let i = 0; i < data.length; i += 4) {
+          const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          let v = (gray - 128) * factor + 128;
+          v = v < 0 ? 0 : (v > 255 ? 255 : v);
+          data[i] = data[i + 1] = data[i + 2] = v;
+        }
+      } else if (mode === 'binarize') {
+        // 샘플링 기반 적응형 임계값 산출
+        let sum = 0;
+        let count = 0;
+        for (let i = 0; i < data.length; i += 16) {
+          sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          count++;
+        }
+        const mean = count > 0 ? sum / count : 180;
+        const threshold = Math.min(215, Math.max(115, mean - 18));
+
+        for (let i = 0; i < data.length; i += 4) {
+          const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          const v = gray < threshold ? 0 : 255;
+          data[i] = data[i + 1] = data[i + 2] = v;
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    // Tesseract Worker 초기화
+    async function getOcrWorker(lang) {
+      if (OcrState.worker && OcrState.workerLang === lang) {
+        return OcrState.worker;
+      }
+      if (OcrState.worker) {
+        await OcrState.worker.terminate();
+        OcrState.worker = null;
+      }
+
+      document.getElementById('ocrStatusMsg').textContent =
+        `OCR 엔진 및 언어 모델(${lang}) 초기화 중...`;
+
+      const worker = await Tesseract.createWorker(lang, 1, {
+        logger: (m) => {
+          if (m.status === 'loading tesseract core' || m.status === 'loading language traineddata') {
+            const p = Math.round((m.progress || 0) * 100);
+            document.getElementById('ocrStatusMsg').textContent =
+              `언어 모델 다운로드 중 (${lang}): ${p}% (최초 1회만 실행)`;
+          }
+        }
+      });
+
+      OcrState.worker = worker;
+      OcrState.workerLang = lang;
+      return worker;
+    }
+
+    function detectTwoColumnGutter(canvas) {
+      const w = canvas.width;
+      const h = canvas.height;
+      if (w < 300 || h < 300) return false;
+
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const gutterW = Math.max(12, Math.floor(w * 0.14));
+      const startX = Math.floor((w - gutterW) / 2);
+      const marginY = Math.floor(h * 0.08);
+      const sampleH = Math.max(20, h - marginY * 2);
+
+      const imgData = ctx.getImageData(startX, marginY, gutterW, sampleH).data;
+      let darkPixels = 0;
+      let totalPixels = 0;
+
+      for (let y = 0; y < sampleH; y += 2) {
+        for (let x = 0; x < gutterW; x += 2) {
+          const idx = (y * gutterW + x) * 4;
+          const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+          if (lum < 170) darkPixels++;
+          totalPixels++;
+        }
+      }
+
+      const darkRatio = totalPixels > 0 ? darkPixels / totalPixels : 1;
+      return darkRatio < 0.018;
+    }
+
+    async function recognizeCropRegion(sourceCanvas, cropX, cropY, cropW, cropH, worker) {
+      const cropCanvas = document.createElement('canvas');
+      cropCanvas.width = Math.max(1, Math.floor(cropW));
+      cropCanvas.height = Math.max(1, Math.floor(cropH));
+      const cCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+      cCtx.fillStyle = '#ffffff';
+      cCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+      cCtx.drawImage(
+        sourceCanvas,
+        cropX,
+        cropY,
+        cropCanvas.width,
+        cropCanvas.height,
+        0,
+        0,
+        cropCanvas.width,
+        cropCanvas.height
+      );
+
+      const { data } = await worker.recognize(cropCanvas);
+      const rawText = (data && data.text ? data.text : '').trim();
+
+      const words = [];
+      if (data && Array.isArray(data.words)) {
+        for (const w of data.words) {
+          const t = (w.text || '').trim();
+          if (!t || !w.bbox) continue;
+          words.push({
+            text: t,
+            x0: cropX + w.bbox.x0,
+            y0: cropY + w.bbox.y0,
+            x1: cropX + w.bbox.x1,
+            y1: cropY + w.bbox.y1,
+            imgW: sourceCanvas.width,
+            imgH: sourceCanvas.height
+          });
+        }
+      }
+
+      cropCanvas.width = 0;
+      cropCanvas.height = 0;
+
+      return { text: rawText, words };
+    }
+
+    async function ocrSinglePage(pageNum, worker, layoutMode) {
+      const page = await OcrState.pdfDoc.getPage(pageNum);
+      const scale = parseFloat(document.getElementById('ocrScaleSelect').value) || 2.0;
+      const preprocessMode = document.getElementById('ocrPreprocessSelect').value || 'none';
+      const viewport = page.getViewport({ scale });
+
+      const pageCanvas = document.createElement('canvas');
+      pageCanvas.width = Math.floor(viewport.width);
+      pageCanvas.height = Math.floor(viewport.height);
+      const ctx = pageCanvas.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      applyCanvasPreprocessing(pageCanvas, preprocessMode);
+
+      const w = pageCanvas.width;
+      const h = pageCanvas.height;
+
+      let effectiveLayout = '1col';
+      if (layoutMode === '2col') {
+        effectiveLayout = '2col';
+      } else if (layoutMode === 'auto') {
+        effectiveLayout = detectTwoColumnGutter(pageCanvas) ? '2col' : '1col';
+      }
+
+      let finalRecord;
+      if (effectiveLayout === '2col') {
+        const overlap = Math.min(28, Math.floor(w * 0.02));
+        const midX = Math.floor(w / 2);
+        const leftW = Math.min(w, midX + overlap);
+        const rightX = Math.max(0, midX - overlap);
+        const rightW = Math.max(1, w - rightX);
+
+        const leftRes = await recognizeCropRegion(pageCanvas, 0, 0, leftW, h, worker);
+        const rightRes = await recognizeCropRegion(pageCanvas, rightX, 0, rightW, h, worker);
+
+        const combinedText = [leftRes.text, rightRes.text].filter(Boolean).join('\n\n').trim();
+        finalRecord = {
+          text: combinedText,
+          layout: '2col',
+          source: 'tesseract',
+          words: [...leftRes.words, ...rightRes.words]
+        };
+      } else {
+        const fullRes = await recognizeCropRegion(pageCanvas, 0, 0, w, h, worker);
+        finalRecord = {
+          text: fullRes.text,
+          layout: '1col',
+          source: 'tesseract',
+          words: fullRes.words
+        };
+      }
+
+      pageCanvas.width = 0;
+      pageCanvas.height = 0;
+      page.cleanup();
+
+      return finalRecord;
+    }
+
+    // 무료 Gemini API로 단일 페이지 정밀 인식
+    async function recognizePageWithGemini(pageNum, apiKey) {
+      const page = await OcrState.pdfDoc.getPage(pageNum);
+      const scale = Math.max(2.4, parseFloat(document.getElementById('ocrScaleSelect').value) || 2.4);
+      const preprocessMode = document.getElementById('ocrPreprocessSelect').value || 'none';
+      const viewport = page.getViewport({ scale });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      applyCanvasPreprocessing(canvas, preprocessMode);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const base64Data = dataUrl.split(',')[1];
+      const imgW = canvas.width;
+      const imgH = canvas.height;
+
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const promptText =
+        '이 문서 페이지 이미지의 텍스트와 문서 계층 구조를 분석하여 깔끔한 마크다운(Markdown) 형식으로 빠짐없이 정확하게 추출해 주세요.\n' +
+        '1. 글머리 기호 및 들여쓰기 계층: 상위 글머리 기호(•, ·, ▪, □, ▸, - 등)는 "- "로, 한 단계 이상 안쪽으로 들여쓰기 된 하위 항목(◦, ▪, – 등)은 들여쓰기 깊이에 맞춰 공백 2칸씩 추가("  - ", "    - ")하여 계층 구조를 정확히 살리세요.\n' +
+        '2. 번호 및 제목: 번호 목록(1., ①, 가. 등)은 원문 번호를 유지하고, 대제목/중제목은 필요 시 마크다운 제목(###)이나 굵게(**)로 구분하세요.\n' +
+        '3. 표(Table): 표가 포함된 경우 마크다운 표(| 열1 | 열2 |) 형식으로 정리하세요.\n' +
+        '4. 읽기 순서: 2단 편집인 경우 좌측 단(위→아래)을 먼저 모두 추출한 뒤 우측 단(위→아래)을 이어서 추출하세요.\n' +
+        '5. 불필요한 인사말, 코드블록 감싸기(```markdown 등), 부연 설명 없이 변환된 본문 내용만 출력하세요.';
+
+      const resp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.1
+          }
+        })
+      });
+
+      const json = await resp.json();
+      if (!resp.ok) {
+        const errMsg = json?.error?.message || `HTTP ${resp.status}`;
+        throw new Error(`Gemini API 오류: ${errMsg}`);
+      }
+
+      let extracted =
+        json?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim() || '';
+      extracted = extracted.replace(/^```(?:markdown|md)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+      // 줄 단위 가상 좌표 생성 (검색 가능 PDF 투명 레이어 호환용)
+      const lines = extracted.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      const lineStep = lines.length > 0 ? (imgH * 0.84) / lines.length : 24;
+      const words = lines.map((lineText, idx) => {
+        const y0 = Math.floor(imgH * 0.08 + idx * lineStep);
+        const y1 = Math.floor(y0 + Math.min(26, lineStep * 0.8));
+        return {
+          text: lineText.trim(),
+          x0: Math.floor(imgW * 0.07),
+          y0,
+          x1: Math.floor(imgW * 0.93),
+          y1,
+          imgW,
+          imgH
+        };
+      });
+
+      return {
+        text: extracted,
+        layout: 'ai',
+        source: 'gemini',
+        words
+      };
+    }
+
+    // 공통 로컬 배치 OCR 실행 함수 (forceOverwrite 파라미터 지원)
+    async function runBatchLocalOcr(forceOverwrite = false) {
+      if (!OcrState.pdfDoc || OcrState.isRunning) return;
+
+      let startP = parseInt(document.getElementById('ocrStartPage').value, 10) || 1;
+      let endP = parseInt(document.getElementById('ocrEndPage').value, 10) || OcrState.totalPages;
+      startP = Math.max(1, Math.min(startP, OcrState.totalPages));
+      endP = Math.max(startP, Math.min(endP, OcrState.totalPages));
+
+      document.getElementById('ocrStartPage').value = startP;
+      document.getElementById('ocrEndPage').value = endP;
+
+      const overwrite = forceOverwrite || document.getElementById('ocrOverwriteChk').checked;
+      const lang = document.getElementById('ocrLangSelect').value;
+      const layoutMode = document.getElementById('ocrLayoutSelect').value;
+
+      OcrState.isRunning = true;
+      OcrState.isPaused = false;
+      OcrState.stopRequested = false;
+
+      const btnStart = document.getElementById('btnStartOcr');
+      const btnOverwrite = document.getElementById('btnOverwriteRangeOcr');
+      const btnBatchAi = document.getElementById('btnBatchGeminiOcr');
+      const btnPause = document.getElementById('btnPauseOcr');
+      const btnStop = document.getElementById('btnStopOcr');
+      btnStart.disabled = true;
+      btnOverwrite.disabled = true;
+      btnBatchAi.disabled = true;
+      btnPause.disabled = false;
+      btnStop.disabled = false;
+      btnPause.textContent = '일시정지';
+
+      try {
+        const worker = await getOcrWorker(lang);
+        const totalTarget = endP - startP + 1;
+        let doneCount = 0;
+
+        for (let p = startP; p <= endP; p++) {
+          if (OcrState.stopRequested) {
+            document.getElementById('ocrStatusMsg').textContent =
+              `중지됨 (${p - 1}쪽까지 자동 저장 완료)`;
+            break;
+          }
+
+          while (OcrState.isPaused && !OcrState.stopRequested) {
+            document.getElementById('ocrStatusMsg').textContent = `일시정지됨 (${p}쪽 대기 중)`;
+            await new Promise((r) => setTimeout(r, 250));
+          }
+          if (OcrState.stopRequested) break;
+
+          if (!overwrite && OcrState.ocrIndex.has(p)) {
+            doneCount++;
+            updateOcrProgress(doneCount, totalTarget, `${p}쪽 건너뜀 (이미 인식됨)`);
+            continue;
+          }
+
+          updateOcrProgress(doneCount, totalTarget, `${p} / ${endP} 쪽 문자인식 중 (${layoutMode})...`);
+
+          const record = await ocrSinglePage(p, worker, layoutMode);
+          OcrState.ocrIndex.set(p, record);
+          await saveOcrPageDb(OcrState.fileKey, p, record);
+
+          doneCount++;
+          updateOcrCountDisplay();
+          updateOcrProgress(doneCount, totalTarget, `${p} / ${endP} 쪽 완료 (누적 ${OcrState.ocrIndex.size}쪽 저장)`);
+
+          if (OcrState.currentPage === p) {
+            updateOcrViewerTextBox(p);
+          }
+          if (document.getElementById('ocrSearchInput').value.trim()) {
+            runOcrKeywordSearch();
+          }
+
+          await new Promise((r) => setTimeout(r, 15));
+        }
+
+        if (!OcrState.stopRequested) {
+          const nextStart = Math.min(OcrState.totalPages, endP + 1);
+          if (endP < OcrState.totalPages) {
+            document.getElementById('ocrStartPage').value = nextStart;
+            document.getElementById('ocrEndPage').value = Math.min(OcrState.totalPages, nextStart + 49);
+          }
+
+          document.getElementById('ocrStatusMsg').textContent =
+            `완료! (${startP}~${endP}쪽 처리 완료 · 누적 ${OcrState.ocrIndex.size}쪽 저장됨)`;
+          showToast(`${startP}~${endP}쪽 OCR 완료! 누적 ${OcrState.ocrIndex.size}쪽 검색 가능`);
+        }
+      } catch (err) {
+        console.error('OCR 오류:', err);
+        document.getElementById('ocrStatusMsg').textContent = 'OCR 오류 발생: ' + err.message;
+        showToast('OCR 처리 중 오류가 발생했습니다.');
+      } finally {
+        OcrState.isRunning = false;
+        OcrState.isPaused = false;
+        btnStart.disabled = false;
+        btnOverwrite.disabled = false;
+        btnBatchAi.disabled = false;
+        btnPause.disabled = true;
+        btnStop.disabled = true;
+        btnPause.textContent = '일시정지';
+      }
+    }
+
+    document.getElementById('btnStartOcr').addEventListener('click', () => runBatchLocalOcr(false));
+    document.getElementById('btnOverwriteRangeOcr').addEventListener('click', () => runBatchLocalOcr(true));
+
+    // 지정 작업 범위 Gemini AI 일괄 덮어쓰기
+    document.getElementById('btnBatchGeminiOcr').addEventListener('click', async () => {
+      if (!OcrState.pdfDoc || OcrState.isRunning) return;
+      const apiKey = getSavedGeminiKey();
+      if (!apiKey) {
+        showToast('먼저 상단에 무료 Gemini API 키를 입력하고 [키 저장]을 눌러주세요.');
+        geminiApiKeyInput.focus();
+        return;
+      }
+
+      let startP = parseInt(document.getElementById('ocrStartPage').value, 10) || 1;
+      let endP = parseInt(document.getElementById('ocrEndPage').value, 10) || OcrState.totalPages;
+      startP = Math.max(1, Math.min(startP, OcrState.totalPages));
+      endP = Math.max(startP, Math.min(endP, OcrState.totalPages));
+
+      OcrState.isRunning = true;
+      OcrState.isPaused = false;
+      OcrState.stopRequested = false;
+
+      const btnStart = document.getElementById('btnStartOcr');
+      const btnOverwrite = document.getElementById('btnOverwriteRangeOcr');
+      const btnBatchAi = document.getElementById('btnBatchGeminiOcr');
+      const btnPause = document.getElementById('btnPauseOcr');
+      const btnStop = document.getElementById('btnStopOcr');
+      btnStart.disabled = true;
+      btnOverwrite.disabled = true;
+      btnBatchAi.disabled = true;
+      btnPause.disabled = false;
+      btnStop.disabled = false;
+
+      try {
+        const totalTarget = endP - startP + 1;
+        let doneCount = 0;
+
+        for (let p = startP; p <= endP; p++) {
+          if (OcrState.stopRequested) {
+            document.getElementById('ocrStatusMsg').textContent = `AI 인식 중지됨 (${p - 1}쪽까지 저장)`;
+            break;
+          }
+          while (OcrState.isPaused && !OcrState.stopRequested) {
+            document.getElementById('ocrStatusMsg').textContent = `일시정지됨 (${p}쪽 대기 중)`;
+            await new Promise((r) => setTimeout(r, 250));
+          }
+          if (OcrState.stopRequested) break;
+
+          updateOcrProgress(doneCount, totalTarget, `✨ Gemini AI 정밀 인식 중: ${p} / ${endP} 쪽...`);
+
+          const record = await recognizePageWithGemini(p, apiKey);
+          OcrState.ocrIndex.set(p, record);
+          await saveOcrPageDb(OcrState.fileKey, p, record);
+
+          doneCount++;
+          updateOcrCountDisplay();
+          updateOcrProgress(doneCount, totalTarget, `✨ AI 인식 완료: ${p} / ${endP} 쪽 (누적 ${OcrState.ocrIndex.size}쪽)`);
+
+          if (OcrState.currentPage === p) {
+            updateOcrViewerTextBox(p);
+          }
+          if (document.getElementById('ocrSearchInput').value.trim()) {
+            runOcrKeywordSearch();
+          }
+
+          // 무료 티어 분당 요청 한도 보호를 위한 짧은 대기
+          if (p < endP) {
+            await new Promise((r) => setTimeout(r, 900));
+          }
+        }
+
+        if (!OcrState.stopRequested) {
+          document.getElementById('ocrStatusMsg').textContent =
+            `✨ AI 정밀 인식 완료! (${startP}~${endP}쪽 덮어쓰기 완료)`;
+          showToast(`✨ ${startP}~${endP}쪽 Gemini AI 정밀 인식이 완료되었습니다!`);
+        }
+      } catch (err) {
+        console.error('Gemini AI 일괄 인식 오류:', err);
+        document.getElementById('ocrStatusMsg').textContent = err.message;
+        showToast(err.message);
+      } finally {
+        OcrState.isRunning = false;
+        OcrState.isPaused = false;
+        btnStart.disabled = false;
+        btnOverwrite.disabled = false;
+        btnBatchAi.disabled = false;
+        btnPause.disabled = true;
+        btnStop.disabled = true;
+        btnPause.textContent = '일시정지';
+      }
+    });
+
+    document.getElementById('btnPauseOcr').addEventListener('click', () => {
+      if (!OcrState.isRunning) return;
+      OcrState.isPaused = !OcrState.isPaused;
+      document.getElementById('btnPauseOcr').textContent = OcrState.isPaused ? '계속하기' : '일시정지';
+    });
+
+    document.getElementById('btnStopOcr').addEventListener('click', () => {
+      if (!OcrState.isRunning) return;
+      OcrState.stopRequested = true;
+      OcrState.isPaused = false;
+    });
+
+    function updateOcrProgress(done, total, msg) {
+      const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+      document.getElementById('ocrProgressBar').style.width = pct + '%';
+      document.getElementById('ocrPctMsg').textContent = pct + '%';
+      document.getElementById('ocrStatusMsg').textContent = msg;
+    }
+
+    // 캐시 초기화
+    document.getElementById('btnClearOcrCache').addEventListener('click', async () => {
+      if (!OcrState.fileKey) return;
+      await clearOcrPagesDb(OcrState.fileKey);
+      OcrState.ocrIndex.clear();
+      updateOcrCountDisplay();
+      updateOcrViewerTextBox(OcrState.currentPage);
+      runOcrKeywordSearch();
+      showToast('이 문서의 저장된 OCR 기록이 초기화되었습니다.');
+    });
+
+    // 실시간 키워드 검색
+    const ocrSearchInput = document.getElementById('ocrSearchInput');
+    const btnClearOcrSearch = document.getElementById('btnClearOcrSearch');
+
+    let ocrSearchTimer = null;
+    ocrSearchInput.addEventListener('input', () => {
+      clearTimeout(ocrSearchTimer);
+      ocrSearchTimer = setTimeout(runOcrKeywordSearch, 120);
+    });
+
+    btnClearOcrSearch.addEventListener('click', () => {
+      ocrSearchInput.value = '';
+      runOcrKeywordSearch();
+    });
+
+    function highlightTerms(snippet, terms) {
+      let safe = escapeHtmlStr(snippet);
+      const sorted = [...terms].sort((a, b) => b.length - a.length);
+      sorted.forEach((t) => {
+        const escapedRe = escapeHtmlStr(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        safe = safe.replace(new RegExp(`(${escapedRe})`, 'gi'), '<mark class="hl">$1</mark>');
+      });
+      return safe;
+    }
+
+    function runOcrKeywordSearch() {
+      const q = ocrSearchInput.value.trim();
+      const resBox = document.getElementById('ocrSearchResults');
+      btnClearOcrSearch.style.display = q ? 'flex' : 'none';
+
+      if (!q) {
+        resBox.innerHTML = `
+          <div class="hint-box" style="text-align:center;">
+            단어를 입력하면 인식 완료된 <strong>${OcrState.ocrIndex.size}페이지</strong>에서 즉시 검색합니다.
+          </div>`;
+        return;
+      }
+
+      if (OcrState.ocrIndex.size === 0) {
+        resBox.innerHTML = `
+          <div class="hint-box" style="text-align:center; color:var(--warn);">
+            아직 문자인식된 페이지가 없습니다. 위에서 <strong>[OCR 시작]</strong>을 먼저 눌러주세요.
+          </div>`;
+        return;
+      }
+
+      const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const pages = Array.from(OcrState.ocrIndex.keys()).sort((a, b) => a - b);
+      const matches = [];
+
+      for (const p of pages) {
+        const rec = normalizePageRecord(OcrState.ocrIndex.get(p));
+        const text = rec.text || '';
+        const lower = text.toLowerCase();
+        if (!terms.every((t) => lower.includes(t))) continue;
+
+        let hits = 0;
+        terms.forEach((t) => {
+          let pos = 0;
+          while ((pos = lower.indexOf(t, pos)) !== -1) {
+            hits++;
+            pos += t.length;
+          }
+        });
+
+        const firstPos = lower.indexOf(terms[0]);
+        const sStart = Math.max(0, firstPos - 40);
+        const sEnd = Math.min(text.length, firstPos + 100);
+        let snip = text.slice(sStart, sEnd).replace(/\s+/g, ' ');
+        if (sStart > 0) snip = '...' + snip;
+        if (sEnd < text.length) snip = snip + '...';
+
+        matches.push({
+          pageNum: p,
+          layout: rec.layout,
+          source: rec.source,
+          hits,
+          html: highlightTerms(snip, terms)
+        });
+      }
+
+      if (matches.length === 0) {
+        resBox.innerHTML = `
+          <div class="hint-box" style="text-align:center;">
+            "<strong>${escapeHtmlStr(q)}</strong>" 검색 결과가 없습니다. (미인식 페이지 범위를 추가로 돌려보세요)
+          </div>`;
+        return;
+      }
+
+      resBox.innerHTML =
+        `<div style="font-size:0.75rem; color:var(--sub); padding:0 2px;">총 <strong style="color:var(--primary);">${matches.length}개 페이지</strong> 일치 (누르면 해당 페이지로 이동)</div>` +
+        matches
+          .map((m) => {
+            const badgeHtml =
+              m.source === 'gemini' || m.layout === 'ai'
+                ? '<span class="layout-pill ai-badge">✨ AI</span>'
+                : `<span class="layout-pill">${m.layout === '2col' ? '2단' : '1단'}</span>`;
+            return `
+          <button type="button" class="search-result-card ${m.pageNum === OcrState.currentPage ? 'active-page' : ''}" data-page="${m.pageNum}">
+            <div class="search-result-head">
+              <div>
+                <span class="page-pill">${m.pageNum} 페이지</span>
+                ${badgeHtml}
+              </div>
+              <span class="match-count-txt">${m.hits}건 일치</span>
+            </div>
+            <div class="snippet-txt">${m.html}</div>
+          </button>`;
+          })
+          .join('');
+
+      resBox.querySelectorAll('.search-result-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const targetPage = parseInt(card.dataset.page, 10);
+          renderOcrViewerPage(targetPage);
+          document.getElementById('ocrViewerBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+      });
+    }
+
+    // 인식 텍스트 전체 모으기 (.txt, .md, 전체 복사)
+    function buildAllRecognizedText() {
+      const sortedPages = Array.from(OcrState.ocrIndex.keys()).sort((a, b) => a - b);
+      return sortedPages
+        .map((p) => {
+          const rec = normalizePageRecord(OcrState.ocrIndex.get(p));
+          const tag = rec.source === 'gemini' ? 'AI 정밀인식' : (rec.layout === '2col' ? '2단' : '1단');
+          return `[${p} 페이지 | ${tag}]\n${rec.text || ''}`;
+        })
+        .join('\n\n----------------------------------------\n\n');
+    }
+
+    function buildAllRecognizedMarkdown() {
+      const sortedPages = Array.from(OcrState.ocrIndex.keys()).sort((a, b) => a - b);
+      const docTitle = (OcrState.fileName || '문서').replace(/\.pdf$/i, '');
+      const header = `# ${docTitle}\n\n- 총 인식 페이지: ${sortedPages.length}쪽\n- 추출 일시: ${new Date().toLocaleString('ko-KR')}\n\n---\n\n`;
+      const body = sortedPages
+        .map((p) => {
+          const rec = normalizePageRecord(OcrState.ocrIndex.get(p));
+          const tag = rec.source === 'gemini' ? 'AI 정밀인식' : (rec.layout === '2col' ? '2단' : '1단');
+          return `## ${p} 페이지 (${tag})\n\n${rec.text || '*(추출된 텍스트 없음)*'}`;
+        })
+        .join('\n\n---\n\n');
+      return header + body;
+    }
+
+    document.getElementById('btnCopyAllOcrText').addEventListener('click', () => {
+      const allText = buildAllRecognizedText();
+      if (!allText) return;
+      const temp = document.createElement('textarea');
+      temp.value = allText;
+      document.body.appendChild(temp);
+      temp.select();
+      temp.setSelectionRange(0, temp.value.length);
+      try {
+        document.execCommand('copy');
+        showToast(`인식된 ${OcrState.ocrIndex.size}페이지 전체 텍스트가 복사되었습니다!`);
+      } catch (e) {
+        showToast('전체 복사에 실패했습니다.');
+      }
+      document.body.removeChild(temp);
+    });
+
+    document.getElementById('btnDownloadAllOcrTxt').addEventListener('click', () => {
+      const allText = buildAllRecognizedText();
+      if (!allText) return;
+      const blob = new Blob([allText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const baseName = (OcrState.fileName || '문서').replace(/\.pdf$/i, '');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${baseName}_OCR추출텍스트(${OcrState.ocrIndex.size}쪽).txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('전체 인식 텍스트(.txt) 파일을 저장했습니다.');
+    });
+
+    document.getElementById('btnDownloadAllOcrMd').addEventListener('click', () => {
+      const mdText = buildAllRecognizedMarkdown();
+      if (!mdText) return;
+      const blob = new Blob([mdText], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const baseName = (OcrState.fileName || '문서').replace(/\.pdf$/i, '');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${baseName}_OCR노트(${OcrState.ocrIndex.size}쪽).md`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('마크다운(.md) 파일을 저장했습니다.');
+    });
+
+    // 내장 페이지 이미지 뷰어 렌더링
+    async function renderOcrViewerPage(pageNum) {
+      if (!OcrState.pdfDoc) return;
+      pageNum = Math.max(1, Math.min(pageNum, OcrState.totalPages));
+      OcrState.currentPage = pageNum;
+
+      document.getElementById('ocrViewerPageInput').value = pageNum;
+      updateOcrViewerTextBox(pageNum);
+
+      document.querySelectorAll('.search-result-card').forEach((el) => {
+        el.classList.toggle('active-page', parseInt(el.dataset.page, 10) === pageNum);
+      });
+
+      try {
+        if (OcrState.renderTask) {
+          OcrState.renderTask.cancel();
+        }
+
+        const page = await OcrState.pdfDoc.getPage(pageNum);
+        const wrap = document.getElementById('ocrCanvasWrap');
+        const canvas = document.getElementById('ocrViewerCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const baseVp = page.getViewport({ scale: 1.0 });
+        const availW = Math.max(260, wrap.clientWidth - 20);
+        const fitScale = availW / baseVp.width;
+        const finalScale = fitScale * OcrState.zoomScale;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const vp = page.getViewport({ scale: finalScale * dpr });
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+        canvas.style.width = `${Math.floor(vp.width / dpr)}px`;
+        canvas.style.height = `${Math.floor(vp.height / dpr)}px`;
+
+        const task = page.render({ canvasContext: ctx, viewport: vp });
+        OcrState.renderTask = task;
+        await task.promise;
+        page.cleanup();
+      } catch (err) {
+        if (err?.name !== 'RenderingCancelledException') {
+          console.error('뷰어 렌더링 오류:', err);
+        }
+      }
+    }
+
+    function updateOcrViewerTextBox(pageNum) {
+      const area = document.getElementById('ocrPageTextArea');
+      const tag = document.getElementById('ocrPageStatusTag');
+      const copyBtn = document.getElementById('btnCopyOcrPageText');
+
+      if (OcrState.ocrIndex.has(pageNum)) {
+        const rec = normalizePageRecord(OcrState.ocrIndex.get(pageNum));
+        area.value = rec.text || '';
+        const modeText =
+          rec.source === 'gemini' || rec.layout === 'ai'
+            ? '✨ AI 정밀인식'
+            : rec.source === 'manual'
+            ? '✏️ 직접 수정됨'
+            : rec.layout === '2col'
+            ? '2단'
+            : '1단';
+        tag.textContent = `(인식 완료 · ${modeText})`;
+        tag.style.color = rec.source === 'gemini' ? 'var(--ai)' : 'var(--success)';
+        copyBtn.disabled = !rec.text;
+      } else {
+        area.value = '';
+        tag.textContent = '(미인식 · 직접 입력 후 저장 가능)';
+        tag.style.color = 'var(--sub)';
+        copyBtn.disabled = true;
+      }
+    }
+
+    document.getElementById('btnOcrPrevPage').addEventListener('click', () => {
+      if (OcrState.currentPage > 1) renderOcrViewerPage(OcrState.currentPage - 1);
+    });
+    document.getElementById('btnOcrNextPage').addEventListener('click', () => {
+      if (OcrState.currentPage < OcrState.totalPages) renderOcrViewerPage(OcrState.currentPage + 1);
+    });
+    document.getElementById('ocrViewerPageInput').addEventListener('change', (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (!isNaN(v)) renderOcrViewerPage(v);
+    });
+
+    document.getElementById('btnOcrZoomIn').addEventListener('click', () => {
+      OcrState.zoomScale = Math.min(2.5, +(OcrState.zoomScale + 0.25).toFixed(2));
+      document.getElementById('ocrZoomLabel').textContent = Math.round(OcrState.zoomScale * 100) + '%';
+      renderOcrViewerPage(OcrState.currentPage);
+    });
+    document.getElementById('btnOcrZoomOut').addEventListener('click', () => {
+      OcrState.zoomScale = Math.max(0.5, +(OcrState.zoomScale - 0.25).toFixed(2));
+      document.getElementById('ocrZoomLabel').textContent = Math.round(OcrState.zoomScale * 100) + '%';
+      renderOcrViewerPage(OcrState.currentPage);
+    });
+
+    // 현재 1페이지만 로컬 OCR
+    document.getElementById('btnOcrSinglePage').addEventListener('click', async () => {
+      if (!OcrState.pdfDoc) return;
+      if (OcrState.isRunning) {
+        showToast('일괄 작업이 실행 중입니다.');
+        return;
+      }
+      const btn = document.getElementById('btnOcrSinglePage');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '인식 중...';
+
+      try {
+        const lang = document.getElementById('ocrLangSelect').value;
+        const layoutMode = document.getElementById('ocrLayoutSelect').value;
+        const worker = await getOcrWorker(lang);
+        const p = OcrState.currentPage;
+        const rec = await ocrSinglePage(p, worker, layoutMode);
+
+        OcrState.ocrIndex.set(p, rec);
+        await saveOcrPageDb(OcrState.fileKey, p, rec);
+        updateOcrCountDisplay();
+        updateOcrViewerTextBox(p);
+        if (ocrSearchInput.value.trim()) runOcrKeywordSearch();
+        showToast(`${p}페이지 로컬 OCR(${rec.layout === '2col' ? '2단' : '1단'}) 완료!`);
+      } catch (err) {
+        showToast('페이지 인식 오류: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    });
+
+    // 현재 1페이지만 무료 Gemini AI로 정밀 읽기
+    document.getElementById('btnSingleGeminiOcr').addEventListener('click', async () => {
+      if (!OcrState.pdfDoc) return;
+      if (OcrState.isRunning) {
+        showToast('일괄 작업이 실행 중입니다.');
+        return;
+      }
+      const apiKey = getSavedGeminiKey();
+      if (!apiKey) {
+        showToast('먼저 상단에 무료 Gemini API 키를 입력하고 [키 저장]을 눌러주세요.');
+        geminiApiKeyInput.focus();
+        return;
+      }
+
+      const btn = document.getElementById('btnSingleGeminiOcr');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '✨ AI 읽는 중...';
+
+      try {
+        const p = OcrState.currentPage;
+        const rec = await recognizePageWithGemini(p, apiKey);
+
+        OcrState.ocrIndex.set(p, rec);
+        await saveOcrPageDb(OcrState.fileKey, p, rec);
+        updateOcrCountDisplay();
+        updateOcrViewerTextBox(p);
+        if (ocrSearchInput.value.trim()) runOcrKeywordSearch();
+        showToast(`✨ ${p}페이지 Gemini AI 정밀 인식이 완료되었습니다!`);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    });
+
+    // 텍스트 직접 수정 후 DB 반영
+    document.getElementById('btnSaveEditedPageText').addEventListener('click', async () => {
+      if (!OcrState.pdfDoc) return;
+      const p = OcrState.currentPage;
+      const editedText = document.getElementById('ocrPageTextArea').value;
+
+      const existing = OcrState.ocrIndex.has(p)
+        ? normalizePageRecord(OcrState.ocrIndex.get(p))
+        : { text: '', layout: '1col', source: 'manual', words: [] };
+
+      const updated = {
+        ...existing,
+        text: editedText,
+        source: 'manual'
+      };
+
+      OcrState.ocrIndex.set(p, updated);
+      await saveOcrPageDb(OcrState.fileKey, p, updated);
+      updateOcrCountDisplay();
+      updateOcrViewerTextBox(p);
+      if (ocrSearchInput.value.trim()) runOcrKeywordSearch();
+      showToast(`${p}페이지 수정 내용이 DB에 저장되었습니다!`);
+    });
+
+    // 현재 페이지 텍스트 클립보드 복사
+    document.getElementById('btnCopyOcrPageText').addEventListener('click', () => {
+      const area = document.getElementById('ocrPageTextArea');
+      if (!area.value) return;
+      area.select();
+      area.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast(`${OcrState.currentPage}페이지 텍스트가 복사되었습니다!`);
+      } catch (e) {
+        showToast('복사에 실패했습니다.');
+      }
+      window.getSelection()?.removeAllRanges();
+    });
+
+    // JSON 인덱스 내보내기 / 가져오기
+    document.getElementById('btnExportOcrJson').addEventListener('click', () => {
+      if (OcrState.ocrIndex.size === 0) return;
+      const pagesObj = {};
+      OcrState.ocrIndex.forEach((rec, p) => {
+        pagesObj[p] = normalizePageRecord(rec);
+      });
+
+      const payload = {
+        app: 'MediaPdfToolOcrV9',
+        version: 3,
+        fileName: OcrState.fileName,
+        fileSize: OcrState.fileSize,
+        lastModified: OcrState.lastModified,
+        totalPages: OcrState.totalPages,
+        exportedAt: new Date().toISOString(),
+        pages: pagesObj
+      };
+
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${OcrState.fileName.replace(/\.pdf$/i, '')}_OCR인덱스_v9.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`총 ${OcrState.ocrIndex.size}페이지 검색 인덱스를 JSON으로 저장했습니다.`);
+    });
+
+    document.getElementById('inputImportOcrJson').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || typeof data.pages !== 'object') {
+          throw new Error('올바른 OCR 인덱스 JSON 파일이 아닙니다.');
+        }
+
+        const targetKey =
+          OcrState.fileKey || `${data.fileName}_${data.fileSize}_${data.lastModified || 0}`;
+        let count = 0;
+
+        for (const [pStr, rawVal] of Object.entries(data.pages)) {
+          const p = parseInt(pStr, 10);
+          if (!isNaN(p) && rawVal !== null && rawVal !== undefined) {
+            const norm = normalizePageRecord(rawVal);
+            if (OcrState.fileKey) {
+              OcrState.ocrIndex.set(p, norm);
+            }
+            await saveOcrPageDb(targetKey, p, norm);
+            count++;
+          }
+        }
+
+        if (OcrState.fileKey) {
+          updateOcrCountDisplay();
+          updateOcrViewerTextBox(OcrState.currentPage);
+          runOcrKeywordSearch();
+          showToast(`${count}페이지 검색 인덱스를 현재 문서에 불러왔습니다!`);
+        } else {
+          showToast(`"${data.fileName}"의 ${count}페이지 인덱스를 저장했습니다. 이제 해당 PDF를 열면 바로 검색됩니다!`);
+        }
+      } catch (err) {
+        showToast('인덱스 불러오기 실패: ' + err.message);
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    /* ============================================================================
+       구간별 검색 가능한 PDF(.pdf) 생성 (한글 폰트 + 투명 텍스트 레이어)
+    ============================================================================ */
+    async function getKoreanFontBytes() {
+      if (OcrState.koreanFontBytes) return OcrState.koreanFontBytes;
+      const fontUrls = [
+        'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/nanumgothic/NanumGothic-Regular.ttf',
+        'https://fonts.gstatic.com/s/nanumgothic/v23/PN_3Rfi-oW3hYwmKDpxS7F_z-tjI.ttf'
+      ];
+      for (const url of fontUrls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const buf = await res.arrayBuffer();
+            if (buf && buf.byteLength > 100000) {
+              OcrState.koreanFontBytes = buf;
+              return buf;
+            }
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    async function renderPageToJpegBuffer(pageNum, scale = 1.35, quality = 0.82) {
+      const page = await OcrState.pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      const jpgBuf = await new Promise((resolve, reject) => {
+        canvas.toBlob(async (blob) => {
+          if (!blob) return reject(new Error('페이지 이미지 인코딩 실패'));
+          resolve(await blob.arrayBuffer());
+        }, 'image/jpeg', quality);
+      });
+
+      const out = {
+        jpgBuf,
+        imgW: canvas.width,
+        imgH: canvas.height
+      };
+
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup();
+
+      return out;
+    }
+
+    document.getElementById('btnExportSearchablePdf').addEventListener('click', async () => {
+      if (!OcrState.pdfDoc || OcrState.isExportingPdf) return;
+
+      let startP = parseInt(document.getElementById('exportPdfStartPage').value, 10) || 1;
+      let endP = parseInt(document.getElementById('exportPdfEndPage').value, 10) || OcrState.totalPages;
+      startP = Math.max(1, Math.min(startP, OcrState.totalPages));
+      endP = Math.max(startP, Math.min(endP, OcrState.totalPages));
+
+      document.getElementById('exportPdfStartPage').value = startP;
+      document.getElementById('exportPdfEndPage').value = endP;
+
+      const pageSpan = endP - startP + 1;
+
+      OcrState.isExportingPdf = true;
+      const exportBtn = document.getElementById('btnExportSearchablePdf');
+      const barEl = document.getElementById('exportPdfProgressBar');
+      const statusEl = document.getElementById('exportPdfStatusMsg');
+      const pctEl = document.getElementById('exportPdfPctMsg');
+      exportBtn.disabled = true;
+      exportBtn.textContent = '검색 가능한 PDF 생성 중...';
+
+      try {
+        const { PDFDocument, StandardFonts, rgb } = PDFLib;
+        const outPdf = await PDFDocument.create();
+
+        statusEl.textContent = '한글 투명 텍스트 레이어용 폰트 준비 중...';
+        let activeFont = null;
+        let supportsKorean = false;
+
+        if (window.fontkit) {
+          const korBytes = await getKoreanFontBytes();
+          if (korBytes) {
+            outPdf.registerFontkit(window.fontkit);
+            activeFont = await outPdf.embedFont(korBytes, { subset: true });
+            supportsKorean = true;
+          }
+        }
+        if (!activeFont) {
+          activeFont = await outPdf.embedFont(StandardFonts.Helvetica);
+        }
+
+        const isLargeRange = pageSpan >= 150;
+        const renderScale = isLargeRange ? 1.1 : 1.35;
+        const jpegQuality = isLargeRange ? 0.75 : 0.84;
+
+        for (let idx = 0; idx < pageSpan; idx++) {
+          const pageNum = startP + idx;
+          const pct = Math.round((idx / pageSpan) * 92);
+          barEl.style.width = pct + '%';
+          pctEl.textContent = pct + '%';
+          statusEl.textContent = `${pageNum} / ${endP} 쪽 투명 텍스트 레이어 합성 중...`;
+
+          const { jpgBuf, imgW, imgH } = await renderPageToJpegBuffer(pageNum, renderScale, jpegQuality);
+          const embeddedImg = await outPdf.embedJpg(jpgBuf);
+
+          const ptScale = 72 / 96;
+          const pageW = Math.max(200, imgW * ptScale);
+          const pageH = Math.max(200, imgH * ptScale);
+
+          const pdfPage = outPdf.addPage([pageW, pageH]);
+          pdfPage.drawImage(embeddedImg, { x: 0, y: 0, width: pageW, height: pageH });
+
+          const rec = OcrState.ocrIndex.has(pageNum)
+            ? normalizePageRecord(OcrState.ocrIndex.get(pageNum))
+            : null;
+
+          if (rec) {
+            // 직접 수정된 페이지거나 words 좌표가 없는 경우 본문 줄 단위로 투명 레이어 배치
+            let wordItems = Array.isArray(rec.words) && rec.words.length > 0 && rec.source !== 'manual'
+              ? rec.words
+              : null;
+
+            if (!wordItems && rec.text) {
+              const lines = rec.text.split(/\r?\n/).filter((l) => l.trim());
+              const step = lines.length > 0 ? (imgH * 0.84) / lines.length : 24;
+              wordItems = lines.map((line, lIdx) => ({
+                text: line.trim(),
+                x0: imgW * 0.07,
+                y0: imgH * 0.08 + lIdx * step,
+                x1: imgW * 0.93,
+                y1: imgH * 0.08 + lIdx * step + Math.min(24, step * 0.8),
+                imgW,
+                imgH
+              }));
+            }
+
+            if (wordItems) {
+              for (const w of wordItems) {
+                if (!w.text || !w.imgW || !w.imgH) continue;
+                const drawStr = supportsKorean
+                  ? w.text.replace(/[\x00-\x1F\x7F]/g, '')
+                  : w.text.replace(/[^\x20-\x7E]/g, '');
+                if (!drawStr.trim()) continue;
+
+                const boxHpx = Math.max(6, w.y1 - w.y0);
+                const pdfX = (w.x0 / w.imgW) * pageW;
+                const pdfTopY = pageH - (w.y0 / w.imgH) * pageH;
+                const fontSize = Math.max(4, Math.min(32, (boxHpx / w.imgH) * pageH * 0.82));
+
+                try {
+                  pdfPage.drawText(drawStr, {
+                    x: pdfX,
+                    y: Math.max(2, pdfTopY - fontSize),
+                    size: fontSize,
+                    font: activeFont,
+                    color: rgb(0, 0, 0),
+                    opacity: 0
+                  });
+                } catch (drawErr) {}
+              }
+            }
+          }
+
+          await new Promise((r) => setTimeout(r, 10));
+        }
+
+        barEl.style.width = '96%';
+        pctEl.textContent = '96%';
+        statusEl.textContent = '최종 PDF 파일 조립 및 저장 중...';
+
+        const pdfBytes = await outPdf.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const rawName = (document.getElementById('searchablePdfFileName').value.trim() || '검색가능문서')
+          .replace(/\.pdf$/i, '');
+        const outFileName = `${rawName}(${startP}-${endP}쪽).pdf`;
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = outFileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        const outSizeMB = (blob.size / (1024 * 1024)).toFixed(1);
+        barEl.style.width = '100%';
+        pctEl.textContent = '100%';
+        statusEl.textContent = `저장 완료! (${outFileName} · ${outSizeMB} MB)`;
+        showToast(`검색 가능한 PDF(${outSizeMB} MB)가 생성되었습니다!`);
+      } catch (err) {
+        console.error('검색 가능 PDF 생성 오류:', err);
+        barEl.style.background = '#dc2626';
+        statusEl.textContent = '생성 실패(메모리 부족 가능): 더 적은 페이지 범위로 나눠 시도해 보세요.';
+        showToast('검색 가능한 PDF 생성 중 오류가 발생했습니다: ' + err.message);
+      } finally {
+        OcrState.isExportingPdf = false;
+        exportBtn.disabled = false;
+        exportBtn.textContent = '검색 가능한 PDF(.pdf) 생성 및 저장';
+        setTimeout(() => {
+          barEl.style.background = 'var(--primary)';
+        }, 600);
+      }
+    });
+  </script>
+</body>
+</html>
