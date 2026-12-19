@@ -1345,12 +1345,12 @@ dialog::backdrop{background:rgba(12,14,18,.40)}
 .gpane .big.red{color:var(--ink)}
 .gpane .foot{flex:none; margin:14px 2px 0; font-size:11.5px; color:var(--ink-3); text-align:center; letter-spacing:0}
 
-/* 탭 위 약어 토글 — 설정 화면이 아니라 타자연습·산성비·시험 탭 맨 위에 항상 보여서 그때그때 켜고 끈다.
-   (탭 안의 준비 카드·진행 화면 바깥에 두어 시작 전에도, 푸는 중에도 바로 누를 수 있다) */
+/* 시작 전 카드 안 약어 토글 — 타자연습·산성비·시험 시작 화면에서 이번 세트에만 적용할 약어 정답 인정을 켜고 끈다.
+   (탭별로 따로 저장해 사용자가 마지막에 둔 설정 그대로 다음 세트에도 이어진다) */
 .gpane .abbrbar{flex:none; display:flex; align-items:center; gap:10px; width:100%; min-height:44px;
   margin:0 0 10px; padding:6px 10px 6px 13px; border:1px solid var(--hair); border-radius:14px;
-  background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer;
-  box-shadow:var(--shadow-card); -webkit-tap-highlight-color:transparent; transition:border-color .15s, background .15s}
+  background:var(--surface-2); color:var(--ink); font:inherit; text-align:left; cursor:pointer;
+  box-shadow:none; -webkit-tap-highlight-color:transparent; transition:border-color .15s, background .15s}
 .gpane .abbrbar.on{border-color:var(--ac); background:var(--ac-soft, var(--surface))}
 .gpane .abbrbar:active{background:var(--surface-2)}
 .gpane .abbrbar.on:active{background:var(--ac-soft)}
@@ -2195,7 +2195,6 @@ dialog#coach::backdrop{background:transparent}
     </section>
 
 <section id="view-ty" class="gpane" hidden>
-    <button class="abbrbar" type="button" role="switch" aria-checked="false" aria-label="약어만 입력해도 정답 인정" data-abbr-toggle><span class="abbrbar-t"><b>약어만 입력해도 정답 인정</b><small data-abbr-state>꺼짐 · 고른 면을 끝까지 써야 정답이에요</small></span><span class="abbrbar-sw" aria-hidden="true"><i></i></span></button>
         <div id="tyIntro">
       <div class="card">
         <div class="tape"></div>
@@ -2220,6 +2219,7 @@ dialog#coach::backdrop{background:transparent}
           <button class="segb on" data-v="b2f">뒷면 → 앞면</button>
           <button class="segb" data-v="mix">섞어서</button>
         </div>
+        <button class="abbrbar" type="button" role="switch" aria-checked="false" aria-label="이번 세트 약어만 입력해도 정답 인정" data-abbr-toggle="ty" style="margin-top:10px"><span class="abbrbar-t"><b>이번 세트 약어만 입력해도 정답 인정</b><small data-abbr-state>꺼짐 · 고른 면을 끝까지 써야 정답이에요</small></span><span class="abbrbar-sw" aria-hidden="true"><i></i></span></button>
         <button class="btn primary" id="tyStart">타자연습 시작 · 26개</button>
         <div class="tychips">
           <button class="chip warnchip" data-sheet="wrong" id="tyWrongChip">틀린 것만</button>
@@ -2313,7 +2313,6 @@ dialog#coach::backdrop{background:transparent}
   </section>
 
 <section id="view-rain" class="gpane" hidden>
-    <button class="abbrbar" type="button" role="switch" aria-checked="false" aria-label="약어만 입력해도 정답 인정" data-abbr-toggle><span class="abbrbar-t"><b>약어만 입력해도 정답 인정</b><small data-abbr-state>꺼짐 · 고른 면을 끝까지 써야 정답이에요</small></span><span class="abbrbar-sw" aria-hidden="true"><i></i></span></button>
         <div id="rIntro">
       <div class="card">
         <div class="tape"></div>
@@ -2342,6 +2341,7 @@ dialog#coach::backdrop{background:transparent}
           <button class="segb" data-v="f2b">앞면 → 뒷면</button>
           <button class="segb" data-v="b2f">뒷면 → 앞면</button>
         </div>
+        <button class="abbrbar" type="button" role="switch" aria-checked="false" aria-label="이번 세트 약어만 입력해도 정답 인정" data-abbr-toggle="rain" style="margin-top:10px"><span class="abbrbar-t"><b>이번 세트 약어만 입력해도 정답 인정</b><small data-abbr-state>꺼짐 · 고른 면을 끝까지 써야 정답이에요</small></span><span class="abbrbar-sw" aria-hidden="true"><i></i></span></button>
         <button class="btn primary" id="rStart">빗방울 받기 · 26개</button>
       </div>
       <p class="foot" hidden>최고 점수 <b id="rBest">0</b>점 · 하트 5개</p>
@@ -2393,7 +2393,6 @@ dialog#coach::backdrop{background:transparent}
   </section>
 
 <section id="view-exam" class="gpane" hidden>
-    <button class="abbrbar" type="button" role="switch" aria-checked="false" aria-label="약어만 입력해도 정답 인정" data-abbr-toggle><span class="abbrbar-t"><b>약어만 입력해도 정답 인정</b><small data-abbr-state>꺼짐 · 고른 면을 끝까지 써야 정답이에요</small></span><span class="abbrbar-sw" aria-hidden="true"><i></i></span></button>
         <div id="exIntro">
       <div class="card">
         <div class="tape"></div>
@@ -2418,6 +2417,7 @@ dialog#coach::backdrop{background:transparent}
           <button class="segb on" data-v="b2f">뒷면 → 앞면</button>
           <button class="segb" data-v="mix">섞어서</button>
         </div>
+        <button class="abbrbar" type="button" role="switch" aria-checked="false" aria-label="이번 세트 약어만 입력해도 정답 인정" data-abbr-toggle="ex" style="margin-top:10px"><span class="abbrbar-t"><b>이번 세트 약어만 입력해도 정답 인정</b><small data-abbr-state>꺼짐 · 고른 면을 끝까지 써야 정답이에요</small></span><span class="abbrbar-sw" aria-hidden="true"><i></i></span></button>
         <button class="btn primary" id="exStart">시험 시작 · 26개</button>
         <div class="tychips">
           <button class="chip warnchip" id="exWrongChip">오답만 다시</button>
@@ -2704,7 +2704,7 @@ const c=u.cards.find(x=>x.id==sd.ids[sd.i]);if(!c){sd.res[sd.i]=false;sd.i++;ret
 const ok=sd.res.filter(Boolean).length,no=sd.i-ok;
 return bar(`${sd.i+1} / ${n}`,1)+`<div class="pbar"><i style="width:${sd.i/n*100}%"></i></div><p class="sub" style="text-align:center">외웠어요 ${ok}개, 아직이에요 ${no}개</p><div class="swwrap"><div class="sw" id="sw"><div class="fc big"><div class="fi"><div class="fa">${faceHTML(c)}</div><div class="fb"><span>${esc(c.meaning)}${c.memo?`<br><small>${esc(c.memo)}</small>`:''}</span></div></div></div></div><div class="tg tl">외웠어요</div><div class="tg tr">아직이에요</div></div></div><div class="subrow cen"><p class="sub" style="text-align:center">카드를 누르면 뒤집혀요. 왼쪽으로 밀면 외웠어요, 오른쪽으로 밀면 아직이에요.</p><button class="helpq" type="button" data-help="card" aria-label="카드 뒤집기와 밀어서 외우기 예시 보기" aria-haspopup="dialog" aria-controls="helpDg">?</button></div><div class="acts studyacts" style="justify-content:center"><button class="btn study-ok" data-a="sdk">← 외웠어요</button><button class="btn study-no" data-a="sdn">아직이에요 →</button></div><div class="acts" style="justify-content:center"><button class="btn s" data-a="sdu"${sd.i?'':' disabled'}>되돌리기</button></div>`}
 function sdPick(k){const c=U().cards.find(x=>x.id==sd.ids[sd.i]);if(c){sd.prev[sd.i]=c.known;c.known=k;if(k&&!sd.prev[sd.i])dayAdd(1)}sd.res[sd.i]=k;sd.i++;save();render()}
-function fly(k){const el=$('#sw');if(!el||!sd||sd.busy||sd.i>=sd.ids.length)return;sd.busy=1;el.style.transition='transform .25s,opacity .25s';el.style.transform=`translateX(${k?-130:130}%) rotate(${k?-12:12}deg)`;el.style.opacity='0';el.parentElement.querySelectorAll('.tg').forEach(t=>{t.style.transition='opacity .2s';t.style.opacity='0'});setTimeout(()=>{sd.busy=0;sdPick(k)},240)}
+function fly(k){const el=$('#sw');if(!el||!sd||sd.busy||sd.i>=sd.ids.length)return;sd.busy=1;el.style.transition='transform .25s,opacity .25s';el.style.transform=`translateX(${k?-130:130}%) rotate(${k?-12:12}deg)`;el.style.opacity='0';el.parentElement.querySelectorAll('.tg').forEach(t=>{t.style.transition='opacity .2s';t.style.opacity='0'});sd.tm=setTimeout(()=>{sd.tm=0;if(!sd)return;sd.busy=0;sdPick(k)},240)}
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('kongdak-pdf',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idbDo=(m,fn)=>idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('f',m),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
 const MAXF=10*1024*1024,CHK=600000;
@@ -2984,7 +2984,7 @@ $('#fp').onchange=e=>{const fl=[...e.target.files];e.target.value='';if(fl.lengt
 const TKEY='kongdak-theme',MODES=['system','light','dark'],COLORS=['pink','lav','mint','sky'];
 let modePref='system',colorPref='pink';
 try{const o=JSON.parse(localStorage.getItem(TKEY)||'{}');if(o&&MODES.indexOf(o.mode)>=0)modePref=o.mode;if(o&&COLORS.indexOf(o.color)>=0)colorPref=o.color}catch(e){}
-/* 약어만 입력해도 정답 인정 토글은 타자연습·산성비·시험 탭 위에 있다 (게임 코드가 kongdak-abbr-ok 키를 읽고 쓴다) */
+/* 약어만 입력해도 정답 인정 토글은 타자연습·산성비·시험 시작 화면 카드 안에 있다 (게임 코드가 탭별 저장 키를 읽고 쓴다) */
 const mqDark=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
 function applyTheme(){
   const dark=modePref==='dark'||(modePref==='system'&&!!(mqDark&&mqDark.matches));
@@ -3523,12 +3523,26 @@ function setTab(t,opts){
   }
   if(!(opts&&opts.skipTut))tutOnEnter(t);
 }
+/* 단어장 하위 화면에서 내비게이션의 '단어장' 탭을 다시 누르면 단어장 첫 화면(과목 목록)으로 돌아간다 */
+function noteHome(){
+  clearTimeout(subTutTimer);
+  if(sd&&sd.tm){clearTimeout(sd.tm);sd.tm=0;sd.busy=0}
+  clearTimeout(lt);lt=null;lp=null;dr=null;
+  if(coachOpen)coachClose();
+  sel=null;
+  nav={v:'home'};
+  dir='inL';
+  rs='';
+  setTab('note');
+}
 function initTabs(){
   const bar=document.getElementById('tabbar');
   if(bar)bar.addEventListener('click',e=>{
     const b=e.target.closest('[data-tab]');
     if(!b)return;
-    setTab(b.getAttribute('data-tab'));
+    const t=b.getAttribute('data-tab');
+    if(t==='note'&&curTab==='note'&&(nav.v!=='home'||sel)){noteHome();return}
+    setTab(t);
   });
 }
 
@@ -3963,7 +3977,7 @@ function openHelp(topic){
         +'<p class="hptext">괄호가 있는 답은 <b>괄호를 빼고</b> 써도, <b>괄호 안 내용만</b> 써도 정답이에요.</p>'
         +'<p class="hpex">예: 빈혈(anemia) → ‘빈혈’만 써도, ‘anemia’만 써도, 그대로 다 써도 정답이에요.</p>'
         +'<p class="hptext">긴 문장은 다 쓰기 어려우니, 틀렸어도 뜻이 맞으면 결과 화면의 <b>내 답도 맞았어요</b>를 눌러 정답으로 인정할 수 있어요.</p>'
-+'<p class="hptext">탭 맨 위의 <b>약어만 입력해도 정답 인정</b>을 켜면, 카드에 적어 둔 약어만 써도 정답으로 인정해요.</p></div>'
++'<p class="hptext">시험 시작 화면에서 <b>이번 세트 약어만 입력해도 정답 인정</b>을 켜면, 이번 세트에서는 카드에 적어 둔 약어만 써도 정답으로 인정해요.</p></div>'
         +'<div class="hpsec"><h3>오답만 다시 풀기</h3><p class="hptext">틀린 문제는 결과 화면의 <b>오답만 다시 시험</b>으로 모아 다시 풀 수 있어요. 시작 화면의 <b>오답만 다시</b> 칩을 누르면 지금까지 틀린 문제만 골라 시험을 봐요.</p></div>';
     }
   }else if(topic==='csv'){
@@ -4169,7 +4183,7 @@ document.addEventListener('click',e=>{
   function dropKeys(t){
     var raw = [squash(t.full)], u = [], i;
     if(t.ansSide === "front" && t.extra) for(i=0;i<t.extra.length;i++) raw.push(squash(t.extra[i]));
-    if(abbrOkOn() && abbrOf(t)) raw.push(squash(abbrOf(t)));
+    if(abbrOkOn("rain") && abbrOf(t)) raw.push(squash(abbrOf(t)));
     for(i=0;i<raw.length;i++){ if(raw[i] && u.indexOf(raw[i]) < 0) u.push(raw[i]); }
     return u;
   }
@@ -4448,20 +4462,28 @@ document.addEventListener('click',e=>{
   }
   /* 약어는 답이 앞면(영어 용어)일 때만 의미가 있다 */
   function abbrOf(t){ return (t && t.ansSide === "front" && t.abbr) ? String(t.abbr) : ""; }
-  /* 설정 › 약어만 입력해도 정답 인정 — 단어장 설정 화면이 저장한 값을 그대로 읽는다 (기본은 꺼짐) */
-  var ABBR_OK_KEY = "kongdak-abbr-ok";
-  function abbrOkOn(){ return getS(ABBR_OK_KEY, "0") === "1"; }
-  /* 입력칸 안내 — 설정 상태에 맞춰 달라진다 */
-  function abbrPh(ab){ return ab ? (abbrOkOn() ? " (약어만 써도 정답)" : " (약어는 안 돼요)") : ""; }
+  /* 시작 화면의 '이번 세트 약어만 입력해도 정답 인정' 토글 — 타자연습(ty)·산성비(rain)·시험(ex) 탭마다
+     따로 저장한다. 기본은 꺼짐이고, 사용자가 켜 둔 값은 판이 끝나고 나와도 그대로 다음 세트에 이어진다. */
+  var ABBR_OK_PREFIX = "mv_abbr_ok_";
+  var ABBR_OK = {
+    ty: getS(ABBR_OK_PREFIX + "ty", "0") === "1",
+    rain: getS(ABBR_OK_PREFIX + "rain", "0") === "1",
+    ex: getS(ABBR_OK_PREFIX + "ex", "0") === "1"
+  };
+  /* 예전에 모든 탭이 함께 보던 전역 키(kongdak-abbr-ok)는 더 이상 쓰지 않는다 */
+  try{ localStorage.removeItem("kongdak-abbr-ok"); }catch(e){}
+  function abbrOkOn(kind){ return !!ABBR_OK[kind]; }
+  /* 입력칸 안내 — 그 탭의 약어 인정 설정에 맞춰 달라진다 */
+  function abbrPh(ab, kind){ return ab ? (abbrOkOn(kind) ? " (약어만 써도 정답)" : " (약어는 안 돼요)") : ""; }
   /* 방향 설명에 붙는 한 줄 — 답이 앞면일 때만 약어가 통한다 */
   function abbrTip(kind){
-    if(!abbrOkOn()) return "";
+    if(!abbrOkOn(kind)) return "";
     var d = GDIR[kind] || "";
     if(d === "f2b" || d === "sameB") return "";
     return "<br>약어를 적어 둔 카드는 약어만 써도 정답이에요.";
   }
   /* 타자연습: 설정이 켜졌을 때 약어만 쳐도 정답으로 본다 (약어가 고른 면과 같으면 원래 채점대로) */
-  function abbrAnswer(t){ return abbrOkOn() && abbrOf(t) ? squash(abbrOf(t)) : ""; }
+  function abbrAnswer(t){ return abbrOkOn("ty") && abbrOf(t) ? squash(abbrOf(t)) : ""; }
   function isAbbrAnswer(t, raw){
     var a = abbrAnswer(t), p = squash(raw);
     return !!a && !!p && p === a && p !== squash(t.full);
@@ -4690,7 +4712,7 @@ document.addEventListener('click',e=>{
 
     var inp = $("tyIn");
     inp.value = ""; inp.readOnly = false; inp.classList.remove("bad");
-    inp.placeholder = sideName(t.ansSide) + " 그대로 입력" + abbrPh(abbrOf(t));
+    inp.placeholder = sideName(t.ansSide) + " 그대로 입력" + abbrPh(abbrOf(t), "ty");
     $("tyGo").textContent = "확인";
     $("tyGo").classList.remove("next");
     $("tyPeekBtn").hidden = (tyCurView() !== "blind");
@@ -4822,7 +4844,7 @@ document.addEventListener('click',e=>{
     if(tyPeekTimer){ clearTimeout(tyPeekTimer); tyPeekTimer = null; }
     var inp = $("tyIn");
     inp.value = ""; inp.readOnly = false; inp.classList.remove("bad");
-    inp.placeholder = "힌트 없이 " + sideName(tyTerm ? tyTerm.ansSide : "back") + " 입력" + (tyTerm ? abbrPh(abbrOf(tyTerm)) : "");
+    inp.placeholder = "힌트 없이 " + sideName(tyTerm ? tyTerm.ansSide : "back") + " 입력" + (tyTerm ? abbrPh(abbrOf(tyTerm), "ty") : "");
     $("tyGo").textContent = "확인";
     $("tyGo").classList.remove("next");
     $("tyNote").hidden = true;
@@ -5492,9 +5514,9 @@ document.addEventListener('click',e=>{
       paintRainHints(null);
       return;
     }
-    /* 설정이 꺼져 있을 때: 빗방울의 약어만 그대로 쳤다면 왜 안 터지는지 알려 준다 */
+    /* 산성비 약어 인정이 꺼져 있을 때: 빗방울의 약어만 그대로 쳤다면 왜 안 터지는지 알려 준다 */
     var abbrHint = "";
-    if(!abbrOkOn()){
+    if(!abbrOkOn("rain")){
       for(var ai=0;ai<rActive.length;ai++){
         var at = rActive[ai].t, ab = abbrOf(at);
         if(ab && squash(ab) === p && squash(at.full) !== p){ abbrHint = "약어는 안 돼요 — 고른 면을 끝까지 쳐 주세요"; break; }
@@ -5772,14 +5794,14 @@ document.addEventListener('click',e=>{
     $("exKo").textContent = t.ko;
     $("exQdir").textContent = sideName(t.askSide) + "을 보고 " + sideName(t.ansSide) + "을 쓰세요";
     var ab = $("exAbbr");
-    /* 설정이 켜지면 약어가 정답이므로 문제 화면에서는 배지를 숨기고(답이 그대로 보이면 안 되니까) 정답을 밝힐 때 보여 준다 */
-    if(abbrOf(t) && !abbrOkOn()){ ab.hidden = false; ab.querySelector("b").textContent = abbrOf(t); }
+    /* 시험 약어 인정이 켜지면 약어가 정답이므로 문제 화면에서는 배지를 숨기고(답이 그대로 보이면 안 되니까) 정답을 밝힐 때 보여 준다 */
+    if(abbrOf(t) && !abbrOkOn("ex")){ ab.hidden = false; ab.querySelector("b").textContent = abbrOf(t); }
     else { ab.hidden = true; }
 
     var inp = $("exIn");
     inp.value = ""; inp.readOnly = false;
     inp.classList.remove("ok", "bad");
-    inp.placeholder = sideName(t.ansSide) + "을 그대로 쓰기" + abbrPh(abbrOf(t));
+    inp.placeholder = sideName(t.ansSide) + "을 그대로 쓰기" + abbrPh(abbrOf(t), "ex");
     var nt = $("exNote"); nt.hidden = true; nt.className = "exnote";
     $("exMine").hidden = true; $("exMine").textContent = "";
     $("exReveal").hidden = true;
@@ -5802,8 +5824,8 @@ document.addEventListener('click',e=>{
     var keys = examKeys(t);
     for(i=0;i<keys.length;i++){ if(s === keys[i]) return "ok"; }
     if(abbrOf(t) && s === squash(abbrOf(t))){
-      /* 설정 › 약어만 입력해도 정답 인정이 켜져 있으면 약어도 정답, 꺼져 있으면 약어라고 알려 준다 */
-      return abbrOkOn() ? "ok" : "abbr";
+      /* 시험 약어 인정이 켜져 있으면 약어도 정답, 꺼져 있으면 약어라고 알려 준다 */
+      return abbrOkOn("ex") ? "ok" : "abbr";
     }
     return "wrong";
   }
@@ -6088,17 +6110,17 @@ document.addEventListener('click',e=>{
   });
   paintTyWrongChip();
 
-  /* ─────────────── 탭 위 약어 토글 (약어만 입력해도 정답 인정) ───────────────
-     타자연습·산성비·시험 탭 맨 위의 스위치 하나로 켜고 끈다. 값은 단어장 설정이 쓰던 것과 같은
-     localStorage 키(kongdak-abbr-ok)에 저장해 어느 탭에서 바꾸든 모든 탭이 같은 상태를 본다. */
+  /* ─────────────── 시작 화면 약어 토글 (이번 세트 약어만 입력해도 정답 인정) ───────────────
+     타자연습·산성비·시험 시작 화면 카드 안의 스위치로, 그 탭에서 시작할 세트에 약어 정답 인정을
+     적용할지 정한다. 값은 탭마다 따로(mv_abbr_ok_ty·mv_abbr_ok_rain·mv_abbr_ok_ex) 저장해
+     판이 끝나고 나와도 사용자가 마지막에 둔 설정 그대로 이어진다. */
   function paintAbbrToggle(){
-    var on = abbrOkOn();
     [].forEach.call(document.querySelectorAll("[data-abbr-toggle]"), function(b){
+      var on = abbrOkOn(b.getAttribute("data-abbr-toggle"));
       b.classList.toggle("on", on);
       b.setAttribute("aria-checked", on ? "true" : "false");
-    });
-    [].forEach.call(document.querySelectorAll("[data-abbr-state]"), function(el){
-      el.textContent = on ? "켜짐 · 약어만 써도 정답으로 인정해요" : "꺼짐 · 고른 면을 끝까지 써야 정답이에요";
+      var st = b.querySelector("[data-abbr-state]");
+      if(st) st.textContent = on ? "켜짐 · 이번 세트는 약어만 써도 정답으로 인정해요" : "꺼짐 · 고른 면을 끝까지 써야 정답이에요";
     });
   }
   function refreshAbbrTexts(){
@@ -6108,25 +6130,27 @@ document.addEventListener('click',e=>{
       if(tyTerm && !$("tyPlay").hidden && !tyLocked){
         $("tyIn").placeholder = (tyCurView() === "blind"
           ? "힌트 없이 " + sideName(tyTerm.ansSide) + " 입력"
-          : sideName(tyTerm.ansSide) + " 그대로 입력") + abbrPh(abbrOf(tyTerm));
+          : sideName(tyTerm.ansSide) + " 그대로 입력") + abbrPh(abbrOf(tyTerm), "ty");
       }
     }catch(e){}
     try{
       if(exTerm && !$("exPlay").hidden && !exLocked){
         var ab = $("exAbbr");
-        if(abbrOf(exTerm) && !abbrOkOn()){ ab.hidden = false; ab.querySelector("b").textContent = abbrOf(exTerm); }
+        if(abbrOf(exTerm) && !abbrOkOn("ex")){ ab.hidden = false; ab.querySelector("b").textContent = abbrOf(exTerm); }
         else { ab.hidden = true; }
-        $("exIn").placeholder = sideName(exTerm.ansSide) + "을 그대로 쓰기" + abbrPh(abbrOf(exTerm));
+        $("exIn").placeholder = sideName(exTerm.ansSide) + "을 그대로 쓰기" + abbrPh(abbrOf(exTerm), "ex");
       }
     }catch(e){}
     try{
       var rn = $("rNote");
-      if(rn && !rn.hidden && abbrOkOn() && rn.textContent.indexOf("약어는 안 돼요") === 0) rainNote("");
+      if(rn && !rn.hidden && abbrOkOn("rain") && rn.textContent.indexOf("약어는 안 돼요") === 0) rainNote("");
     }catch(e){}
   }
-  function setAbbrOkOn(on){
+  function setAbbrOkOn(kind, on){
+    if(!ABBR_OK.hasOwnProperty(kind)) return;
     on = !!on;
-    setK(ABBR_OK_KEY, on ? "1" : "0");
+    ABBR_OK[kind] = on;
+    setK(ABBR_OK_PREFIX + kind, on ? "1" : "0");
     /* 떠 있는 빗방울의 정답 키도 바로 바꾼다 */
     try{ for(var i=0;i<rActive.length;i++){ rActive[i].keys = dropKeys(rActive[i].t); } }catch(e){}
     paintAbbrToggle();
@@ -6135,8 +6159,9 @@ document.addEventListener('click',e=>{
   document.addEventListener("click", function(e){
     var b = (e.target && e.target.closest) ? e.target.closest("[data-abbr-toggle]") : null;
     if(!b) return;
-    var on = !abbrOkOn();
-    setAbbrOkOn(on);
+    var kind = b.getAttribute("data-abbr-toggle");
+    var on = !abbrOkOn(kind);
+    setAbbrOkOn(kind, on);
     blip(on ? "ok" : "tap");
     vibrate(on ? 16 : 10);
   });
