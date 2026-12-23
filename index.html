@@ -1242,6 +1242,35 @@ dialog::backdrop{background:rgba(12,14,18,.40)}
 #view-note .acts .btn.study-ok{background:var(--act-ok); color:var(--act-ok-ink); box-shadow:0 8px 18px -12px rgba(11,132,73,.6)}
 #view-note .acts .btn.study-no{background:var(--act-no); color:var(--act-no-ink); border-color:transparent; box-shadow:0 8px 18px -12px rgba(198,46,76,.55)}
 #view-note .acts .btn.study-ok:active,#view-note .acts .btn.study-no:active{filter:brightness(.94)}
+/* 넘기며 외우기 — 방향·아직만 고르기, 카드 메모 */
+#view-note .sddirbar{display:flex; flex-wrap:wrap; justify-content:center; gap:6px 8px; margin:0 0 8px}
+#view-note .sddir{display:inline-flex; gap:2px; background:var(--surface-2); border:1px solid var(--hair); border-radius:999px; padding:3px}
+#view-note .sddir .segb{min-height:34px; padding:0 13px; border:0; border-radius:999px; background:transparent; color:var(--mute);
+  font:inherit; font-size:13px; font-weight:600; letter-spacing:-0.02em; cursor:pointer; white-space:nowrap; transition:background .15s, color .15s}
+#view-note .sddir .segb.on{background:var(--surface); color:var(--ink); font-weight:700; box-shadow:0 1px 2px rgba(16,24,40,.10)}
+:root[data-mode="dark"] #view-note .sddir .segb.on{background:var(--elev); box-shadow:0 1px 2px rgba(0,0,0,.45)}
+#view-note .sddir .segb .cnt{font-variant-numeric:tabular-nums; font-weight:800}
+#view-note .fc.rev .fi{transform:rotateY(180deg)}
+#view-note .fc.rev.f .fi{transform:rotateY(0deg)}
+#view-note .fc.big .fb{padding-bottom:60px}
+#view-note .memopen{position:absolute; left:50%; bottom:12px; transform:translateX(-50%); display:inline-flex; align-items:center; gap:4px;
+  min-height:30px; padding:0 12px; border:0; border-radius:999px; background:var(--surface); color:var(--ink);
+  font:inherit; font-size:12.5px; font-weight:700; letter-spacing:-0.01em; white-space:nowrap; cursor:pointer; pointer-events:none;
+  box-shadow:0 1px 2px rgba(16,24,40,.08), 0 6px 14px -10px rgba(16,24,40,.28)}
+#view-note .fc.f .memopen,#view-note .fc.rev:not(.f) .memopen{pointer-events:auto}
+#view-note .memopen:active{transform:translateX(-50%) scale(.97)}
+:root[data-mode="dark"] #view-note .memopen{box-shadow:0 1px 2px rgba(0,0,0,.4), 0 6px 14px -10px rgba(0,0,0,.6)}
+#view-note .sdmemo{margin:0 0 10px; padding:10px; border:1px solid var(--hair); border-radius:14px; background:var(--surface); box-shadow:var(--shadow-card)}
+#view-note .sdmemo-in{display:block; width:100%; min-height:76px; padding:10px 12px; border:1px solid var(--hair); border-radius:11px;
+  background:var(--surface-2); color:var(--ink); font:inherit; font-size:14px; line-height:1.55; resize:vertical; -webkit-appearance:none}
+#view-note .sdmemo-in::placeholder{color:var(--ink-3)}
+#view-note .sdmemo-in:focus{outline:none; border-color:var(--ac-line); box-shadow:0 0 0 3px var(--ac-soft)}
+#view-note .sdmemo-acts{display:flex; justify-content:flex-end; gap:8px; margin:8px 0 0}
+#view-note .sdmemo-acts .btn{min-height:38px; padding:0 14px; font-size:13.5px; border-radius:11px}
+#view-note .btn.sdmemo-save{background:var(--ac); color:var(--on-ac); border:0; font-weight:700; box-shadow:none}
+#view-note .swwrap{margin:10px 0 8px}
+#view-note .pbar{margin:0 0 8px}
+@media (max-height:760px){ #view-note .fc.big{height:min(48vh,360px)} }
 #view-note .ri{position:relative}
 #view-note .kn{margin-left:auto; display:flex; align-items:center; gap:6px; min-height:34px; padding:0 12px 0 8px;
   border:1px solid var(--hair); border-radius:999px; background:var(--surface); color:var(--ink-3); font:inherit;
@@ -2536,6 +2565,7 @@ uid=()=>Math.random().toString(36).slice(2,9);
 const KEY='kongdak-nursing-v1',CL=['#FFD6E0','#CDE7FF','#CFF1E3','#D9CCFF','#FFE7A0'],IC=['pill','heart','steth','cloud','star'],NUM='①②③④⑤';
 const cd=(t,m)=>({id:uid(),term:t,meaning:m,known:false});
 const abbrSet=(c,v)=>{v=String(v==null?'':v).trim();if(v)c.abbr=v;else delete c.abbr};
+const memoSet=(c,v)=>{v=String(v==null?'':v).trim();if(v)c.memo=v;else delete c.memo};
 const faceHTML=c=>c.abbr?`<span class="fax"><span class="fat">${esc(c.term)}</span><i class="abbrchip">${esc(c.abbr)}</i></span>`:esc(c.term);
 let bad=0,tm,nav={v:'home'},qz=null,D=load();
 let subTutReady=false;
@@ -2647,17 +2677,34 @@ function fbLine(){return '이 기기에 저장됨';}
 
 
 let pdfT=null,sd=null,dr=null,sel=null,lt=null,lp=null,lpF=0,skipT=0,dir='',rd=null,fl=new Set(),rs='';
+/* 넘기며 외우기 설정 — 먼저 보이는 면(mv_note_dir: f=앞면 먼저, b=뒷면 먼저)과 아직인 카드만(mv_note_only: 1/0)은
+   이 기기에 저장해 두고 다시 들어와도 그대로 이어 간다. */
+const SD_DIR_KEY='mv_note_dir',SD_ONLY_KEY='mv_note_only';
+let sdDir=(()=>{try{return localStorage.getItem(SD_DIR_KEY)==='b'?'b':'f'}catch(e){return 'f'}})(),
+    sdOnly=(()=>{try{return localStorage.getItem(SD_ONLY_KEY)==='1'}catch(e){return false}})(),
+    sdMemoOpen=false;
+function sdSetDir(v){sdDir=v==='b'?'b':'f';try{localStorage.setItem(SD_DIR_KEY,sdDir)}catch(e){}}
+function sdSetOnly(v){sdOnly=!!v;try{localStorage.setItem(SD_ONLY_KEY,sdOnly?'1':'0')}catch(e){}}
+const sdCur=()=>{if(!sd)return null;const u=U();return u?u.cards.find(x=>x.id==sd.ids[sd.i]):null};
+const sdFaceHTML=c=>`<span>${esc(c.meaning)}${c.memo?`<br><small>${esc(c.memo)}</small>`:''}</span><button class="memopen" type="button" data-a="sdMemo" aria-controls="sdmemo" aria-expanded="${sdMemoOpen?'true':'false'}">📝 ${c.memo?'메모 편집':'메모 추가'}</button>`;
+function sdMemoFill(c){const fb=$('#sw .fc .fb');if(fb)fb.innerHTML=sdFaceHTML(c);const box=$('#sdmemo');if(box)box.hidden=!sdMemoOpen;const b=$('#sw .memopen');if(b)b.setAttribute('aria-expanded',sdMemoOpen?'true':'false')}
+function sdMemoCommit(){const ta=$('#sdMemoIn'),c=sdCur();if(!ta||!c)return false;const v=ta.value.trim(),cur=String(c.memo||'').trim();if(v===cur)return false;if(v)c.memo=v;else delete c.memo;save();return true}
+function sdDeck(mix){const cs=U().cards;let l=sdOnly?cs.filter(c=>!c.known):cs.slice();if(mix)l=shuf(l);return l.map(c=>c.id)}
+function sdPills(u){const unk=u.cards.filter(c=>!c.known).length;
+return `<div class="sddirbar"><div class="sddir" role="group" aria-label="카드 방향">`+[['f','앞면 먼저'],['b','뒷면 먼저']].map(([k,l])=>`<button class="segb${sdDir==k?' on':''}" type="button" data-a="sddir" data-id="${k}" aria-pressed="${sdDir==k}">${l}</button>`).join('')+`</div><div class="sddir" role="group" aria-label="아직인 카드만 보기"><button class="segb${sdOnly?'':' on'}" type="button" data-a="sdfilter" data-id="all" aria-pressed="${!sdOnly}">전체</button><button class="segb${sdOnly?' on':''}" type="button" data-a="sdfilter" data-id="only" aria-pressed="${sdOnly}">아직만 <span class="cnt">${unk}</span></button></div></div>`}
 const hint=(a,b,m)=>`<p class="sub hint"><span${m?' class="h"':''}>${a}</span><span${m?'':' class="h"'}>${b}</span></p>`;
 const selBar=h=>`<div class="top sel" style="min-height:${h}px"><button class="ib" data-a="selx" aria-label="선택 취소">×</button><h1 id="selN">${sel.length}개 선택</h1><button class="btn s" data-a="selR"${sel.length==1?'':' disabled'}>이름 바꾸기</button><button class="btn s d" data-a="selD"${sel.length?'':' disabled'}>삭제</button></div>`;
 function selSync(){document.querySelectorAll('.sc[data-id]').forEach(k=>k.classList.toggle('on',sel.includes(k.dataset.id)));$('#selN').textContent=sel.length+'개 선택';const r=$('[data-a=selR]'),x=$('[data-a=selD]');if(r)r.disabled=sel.length!=1;if(x)x.disabled=!sel.length}
 function enterSel(id){if(sel)return;sel=[id];try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}const y=pnow();render();pto(y)}
 const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+4+'px'};
 function studyV(){const u=U(),n=sd.ids.length;
+if(!n)return sdEmptyV(u);
 if(sd.i>=n){const ok=sd.res.filter(Boolean).length,no=n-ok;return bar('외우기 결과',1)+`<div class="box empty">${ic(no?'cloud':'star','ic big')}<h2>외웠어요 ${ok}개, 아직이에요 ${no}개</h2><p>${no?'아직인 카드만 모아서 한 번 더 볼까요?':'모든 카드를 외웠어요!'}</p><div class="acts">${no?'<button class="btn" data-a="stu" data-id="no">아직인 카드만 다시</button>':''}<button class="btn s" data-a="stu" data-id="all">처음부터</button><button class="btn s" data-a="stu" data-id="mix">섞어서 처음부터</button><button class="btn s" data-a="back">카드 목록으로</button></div></div>`}
 const c=u.cards.find(x=>x.id==sd.ids[sd.i]);if(!c){sd.res[sd.i]=false;sd.i++;return studyV()}
 const ok=sd.res.filter(Boolean).length,no=sd.i-ok;
-return bar(`${sd.i+1} / ${n}`,1)+`<div class="pbar"><i style="width:${sd.i/n*100}%"></i></div><p class="sub" style="text-align:center">외웠어요 ${ok}개, 아직이에요 ${no}개</p><div class="swwrap"><div class="sw" id="sw"><div class="fc big"><div class="fi"><div class="fa">${faceHTML(c)}</div><div class="fb"><span>${esc(c.meaning)}${c.memo?`<br><small>${esc(c.memo)}</small>`:''}</span></div></div></div></div><div class="tg tl">외웠어요</div><div class="tg tr">아직이에요</div></div></div><div class="subrow cen"><p class="sub" style="text-align:center">카드를 누르면 뒤집혀요. 왼쪽으로 밀면 외웠어요, 오른쪽으로 밀면 아직이에요.</p><button class="helpq" type="button" data-help="card" aria-label="카드 뒤집기와 밀어서 외우기 예시 보기" aria-haspopup="dialog" aria-controls="helpDg">?</button></div><div class="acts studyacts" style="justify-content:center"><button class="btn study-ok" data-a="sdk">← 외웠어요</button><button class="btn study-no" data-a="sdn">아직이에요 →</button></div><div class="acts" style="justify-content:center"><button class="btn s" data-a="sdu"${sd.i?'':' disabled'}>되돌리기</button></div>`}
-function sdPick(k){const c=U().cards.find(x=>x.id==sd.ids[sd.i]);if(c){sd.prev[sd.i]=c.known;c.known=k;if(k&&!sd.prev[sd.i])dayAdd(1)}sd.res[sd.i]=k;sd.i++;save();render()}
+return bar(`${sd.i+1} / ${n}`,1)+`<div class="pbar"><i style="width:${sd.i/n*100}%"></i></div>`+sdPills(u)+`<p class="sub" style="text-align:center;margin:0 0 8px">외웠어요 ${ok}개, 아직이에요 ${no}개</p><div class="swwrap"><div class="sw" id="sw"><div class="fc big${sdDir=='b'?' rev':''}"><div class="fi"><div class="fa">${faceHTML(c)}</div><div class="fb">${sdFaceHTML(c)}</div></div></div></div><div class="tg tl">외웠어요</div><div class="tg tr">아직이에요</div></div>`+`<div class="sdmemo" id="sdmemo"${sdMemoOpen?'':' hidden'}><textarea id="sdMemoIn" class="sdmemo-in" rows="2" placeholder="이 카드에 남길 메모를 적어 두세요" aria-label="카드 메모" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(c.memo||'')}</textarea><div class="sdmemo-acts"><button class="btn s" type="button" data-a="sdmemoCancel">취소</button><button class="btn sdmemo-save" type="button" data-a="sdmemoSave">메모 저장</button></div></div>`+`<div class="subrow cen"><p class="sub" style="text-align:center">카드를 누르면 뒤집혀요. 왼쪽으로 밀면 외웠어요, 오른쪽으로 밀면 아직이에요.</p><button class="helpq" type="button" data-help="card" aria-label="카드 뒤집기와 밀어서 외우기 예시 보기" aria-haspopup="dialog" aria-controls="helpDg">?</button></div><div class="acts studyacts" style="justify-content:center"><button class="btn study-ok" data-a="sdk">← 외웠어요</button><button class="btn study-no" data-a="sdn">아직이에요 →</button></div><div class="acts" style="justify-content:center"><button class="btn s" data-a="sdu"${sd.i?'':' disabled'}>되돌리기</button></div>`}
+function sdEmptyV(u){return bar('카드 넘기며 외우기',1)+sdPills(u)+(u.cards.length?`<div class="box empty"><p style="font-size:34px;line-height:1">🎉</p><h2>모두 외웠어요!</h2><p>아직인 카드가 없어요. 전체 카드로 다시 볼까요?</p><div class="acts" style="justify-content:center"><button class="btn cta" type="button" data-a="sdfilter" data-id="all">전체 카드 보기</button><button class="btn s" type="button" data-a="back">카드 목록으로</button></div></div>`:`<div class="box empty">${ic('cloud','ic big')}<p>이 단원에는 아직 카드가 없어요.</p><div class="acts" style="justify-content:center"><button class="btn s" type="button" data-a="back">카드 목록으로</button></div></div>`)}
+function sdPick(k){if(sdMemoOpen){sdMemoCommit();sdMemoOpen=false}const c=U().cards.find(x=>x.id==sd.ids[sd.i]);if(c){sd.prev[sd.i]=c.known;c.known=k;if(k&&!sd.prev[sd.i])dayAdd(1)}sd.res[sd.i]=k;sd.i++;save();render()}
 function fly(k){const el=$('#sw');if(!el||!sd||sd.busy||sd.i>=sd.ids.length)return;sd.busy=1;el.style.transition='transform .25s,opacity .25s';el.style.transform=`translateX(${k?-130:130}%) rotate(${k?-12:12}deg)`;el.style.opacity='0';el.parentElement.querySelectorAll('.tg').forEach(t=>{t.style.transition='opacity .2s';t.style.opacity='0'});sd.tm=setTimeout(()=>{sd.tm=0;if(!sd)return;sd.busy=0;sdPick(k)},240)}
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('kongdak-pdf',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idbDo=(m,fn)=>idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('f',m),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
@@ -2781,7 +2828,7 @@ d.innerHTML=`<form><h2>${msg}</h2><div class="acts"><button type="button" class=
 d.querySelector('form').onsubmit=e=>{e.preventDefault();d.close();ok()};d.showModal()}
 
 const NF=[{k:'n',l:'이름',r:1}],SF=[{k:'n',l:'과목 이름',r:1},{k:'e',l:'아이콘',t:'s',o:EMO}],
-CF=[{k:'t',l:'앞면 (Front)',r:1,p:'예: hyper-, こんにちは, bonjour, 정의'},{k:'m',l:'뒷면 (Back)',t:'a',r:1,p:'예: 정상보다 높은, 안녕하세요, 고맙습니다, 뜻풀이'},{k:'a',l:'약어 (선택)',p:'예: ABGA (비워 둬도 돼요)'}],
+CF=[{k:'t',l:'앞면 (Front)',r:1,p:'예: hyper-, こんにちは, bonjour, 정의'},{k:'m',l:'뒷면 (Back)',t:'a',r:1,p:'예: 정상보다 높은, 안녕하세요, 고맙습니다, 뜻풀이'},{k:'a',l:'약어 (선택)',p:'예: ABGA (비워 둬도 돼요)'},{k:'o',l:'메모 (선택)',t:'a',p:'예: 헷갈리는 포인트, 예문 (비워 둬도 돼요)'}],
 QF=[{k:'q',l:'문제',t:'a',r:1},...[0,1,2,3,4].map(i=>({k:'c'+i,l:`보기 ${i+1}번`,r:1})),{k:'a',l:'정답',t:'s',o:['1번','2번','3번','4번','5번']},{k:'e',l:'해설 (없어도 돼요)',t:'a'}],
 qo=o=>({question:o.q.trim(),choices:[0,1,2,3,4].map(i=>o['c'+i].trim()),answer:+o.a,explanation:(o.e||'').trim()}),
 fin=()=>{save();render()},
@@ -2810,18 +2857,23 @@ delU(d){sure('이 단원을 지울까요? 요약, 카드, 퀴즈, PDF도 함께 
 flip(d,b){const f=b.classList.toggle('f');if(d.id){if(f)fl.add(d.id);else fl.delete(d.id)}},
 filt(){nav.f=!nav.f;render()},
 known(d){const c=U().cards.find(x=>x.id==d.id);c.known=!c.known;if(c.known)dayAdd(1);fin()},
-addC(){ask('카드 추가',CF,{},o=>{const k=cd(o.t.trim(),o.m.trim());abbrSet(k,o.a);U().cards.push(k);fin()})},
-editC(d){const c=U().cards.find(x=>x.id==d.id);ask('카드 수정',CF,{t:c.term,m:c.meaning,a:c.abbr||''},o=>{c.term=o.t.trim();c.meaning=o.m.trim();abbrSet(c,o.a);fin()})},
+addC(){ask('카드 추가',CF,{},o=>{const k=cd(o.t.trim(),o.m.trim());abbrSet(k,o.a);memoSet(k,o.o);U().cards.push(k);fin()})},
+editC(d){const c=U().cards.find(x=>x.id==d.id);ask('카드 수정',CF,{t:c.term,m:c.meaning,a:c.abbr||'',o:c.memo||''},o=>{c.term=o.t.trim();c.meaning=o.m.trim();abbrSet(c,o.a);memoSet(c,o.o);fin()})},
 delC(d){sure('이 카드를 지울까요?',()=>{U().cards=U().cards.filter(x=>x.id!=d.id);fin()})},
 addQ(){ask('문제 추가',QF,{},o=>{U().quiz.push({id:uid(),...qo(o)});fin()})},
 editQ(d){const q=U().quiz.find(x=>x.id==d.id);ask('문제 수정',QF,{q:q.question,a:q.answer,e:q.explanation,...Object.fromEntries(q.choices.map((c,i)=>['c'+i,c]))},o=>{Object.assign(q,qo(o));fin()})},
 delQ(d){sure('이 문제를 지울까요?',()=>{U().quiz=U().quiz.filter(x=>x.id!=d.id);fin()})},
 play(){const g=()=>shuf(U().quiz);st(g(),g)},
 playW(){const g=()=>shuf(W(U()).filter(x=>!x.ok)).map(x=>{const c=shuf(x.choices.map((t,i)=>[t,i]));return{...x,choices:c.map(y=>y[0]),answer:c.findIndex(y=>y[1]==x.answer)}}),qs=g();if(qs.length)st(qs,g,'w')},
-stu(d){const cs=U().cards;let ids=(d.id=='no'&&sd?sd.ids:cs.map(c=>c.id)).filter(id=>cs.some(c=>c.id==id&&(d.id!='no'||!c.known)));if(d.id=='mix')ids=shuf(ids);if(!ids.length)return info('외울 카드가 없어요.');sd={ids,i:0,res:[],prev:[],busy:0};nav.tab='study';render()},
+stu(d){const mix=d.id=='mix'||(d.id=='no'&&sd&&sd.mix);if(d.id=='no')sdSetOnly(true);const cs=U().cards;const list=sdOnly?cs.filter(c=>!c.known):cs.slice();if(!list.length&&!sdOnly)return info('외울 카드가 없어요.');let ids=list.map(c=>c.id);if(mix)ids=shuf(ids);sd={ids,i:0,res:[],prev:[],busy:0,mix};sdMemoOpen=false;nav.tab='study';render()},
+sddir(d){if(d.id===sdDir)return;if(sdMemoOpen){sdMemoCommit();sdMemoOpen=false}sdSetDir(d.id);render()},
+sdfilter(d){const only=d.id==='only';if(only===sdOnly)return;if(sdMemoOpen){sdMemoCommit();sdMemoOpen=false}const mix=!!(sd&&sd.mix);sdSetOnly(only);sd={ids:sdDeck(mix),i:0,res:[],prev:[],busy:0,mix};render()},
+sdMemo(){const ta=$('#sdMemoIn'),c=sdCur();if(!ta||!c)return;if(sdMemoOpen){sdMemoCommit();sdMemoOpen=false;sdMemoFill(c);return}ta.value=c.memo||'';sdMemoOpen=true;sdMemoFill(c);try{ta.focus()}catch(e){}setTimeout(()=>{try{ta.scrollIntoView({block:'center'})}catch(e){}},80);setTimeout(()=>{try{if(document.activeElement===ta)ta.scrollIntoView({block:'center'})}catch(e){}},340)},
+sdmemoSave(){const c=sdCur();if(!c)return;sdMemoCommit();sdMemoOpen=false;sdMemoFill(c)},
+sdmemoCancel(){const ta=$('#sdMemoIn'),c=sdCur();if(ta&&c)ta.value=c.memo||'';sdMemoOpen=false;if(c)sdMemoFill(c)},
 sdk(){fly(true)},
 sdn(){fly(false)},
-sdu(){if(!sd||!sd.i)return;sd.i--;const c=U().cards.find(x=>x.id==sd.ids[sd.i]);if(c)c.known=sd.prev[sd.i];sd.res.length=sd.i;save();render()},
+sdu(){if(!sd||!sd.i)return;if(sdMemoOpen){sdMemoCommit();sdMemoOpen=false}sd.i--;const c=U().cards.find(x=>x.id==sd.ids[sd.i]);if(c)c.known=sd.prev[sd.i];sd.res.length=sd.i;save();render()},
 det(){const p=$('#pv');p.onclose=()=>{p.innerHTML='';const t=$('#sm');if(t){t.value=U().summary;grow(t)}};p.innerHTML=`<div class="acts" style="margin:0 0 8px;align-items:center"><b style="flex:1;word-break:break-all">${esc(U().name)} 요약</b><span class="sub" id="st2">저장됨</span><button class="btn s" data-a="pvx">닫기</button></div><textarea id="sm2" class="sm2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="요약 자세히 보기">${esc(U().summary)}</textarea>`;p.showModal()},
 hq(){hqOpen()},
 hqu(){hqOpen(nav.s)},
@@ -2876,12 +2928,13 @@ function normD(d){
   d.subjects=(d.subjects||[]).map(s=>Object.assign({},s,{units:(s.units||[]).map(u=>Object.assign({},u,{cards:(u.cards||[]).map(fix)}))}));
   return d}
 $('#fi').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.subjects))throw 0;sure('지금 내용이 파일 내용으로 바뀌어요. 계속할까요?',()=>{D=normD(d);nav={v:'home'};fin()},'네, 불러올게요')}catch(x){sure('이 파일은 읽을 수 없어요.',()=>{},'확인')}};r.readAsText(f)};
-document.addEventListener('pointerdown',e=>{const w=e.target.closest('#sw');if(!w||!sd||sd.busy)return;dr={x:e.clientX,dx:0,m:0,w};try{w.setPointerCapture(e.pointerId)}catch(x){}w.style.transition='none'});
+document.addEventListener('pointerdown',e=>{const w=e.target.closest('#sw');if(!w||!sd||sd.busy||e.target.closest('.memopen'))return;dr={x:e.clientX,dx:0,m:0,w};try{w.setPointerCapture(e.pointerId)}catch(x){}w.style.transition='none'});
 document.addEventListener('pointermove',e=>{if(!dr)return;dr.dx=e.clientX-dr.x;if(Math.abs(dr.dx)>8)dr.m=1;const w=dr.w,o=Math.min(1,Math.abs(dr.dx)/100);w.style.transform=`translateX(${dr.dx}px) rotate(${dr.dx/20}deg)`;const swp=w.parentElement,tl=swp.querySelector('.tl'),tr=swp.querySelector('.tr');if(tl)tl.style.opacity=dr.dx<0?o:0;if(tr)tr.style.opacity=dr.dx>0?o:0});
 const drEnd=(e,cancel)=>{if(!dr)return;const {dx,m,w}=dr;dr=null;if(!cancel&&dx<-90)return fly(true);if(!cancel&&dx>90)return fly(false);w.style.transition='transform .2s';w.style.transform='';w.parentElement.querySelectorAll('.tg').forEach(t=>t.style.opacity=0);if(!cancel&&!m)w.querySelector('.fc').classList.toggle('f')};
 document.addEventListener('pointerup',e=>drEnd(e,0));
 document.addEventListener('pointercancel',e=>drEnd(e,1));
 document.addEventListener('keydown',e=>{if(nav.v!='unit'||nav.tab!='study'||!sd||sd.i>=sd.ids.length||$('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key=='ArrowLeft')fly(true);else if(e.key=='ArrowRight')fly(false);else if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();const f=$('#sw .fc');if(f)f.classList.toggle('f')}});
+document.addEventListener('keydown',e=>{const t=e.target;if(!t||t.id!=='sdMemoIn')return;if(e.key==='Escape'){e.preventDefault();A.sdmemoCancel()}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();A.sdmemoSave()}});
 function rok(){return nav.v=='home'||nav.v=='units'||(nav.v=='unit'&&(nav.tab=='card'||nav.tab=='quiz'))}
 function liftStart(it,x,y){try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}it.classList.add('lift');rd={it,x0:x,y0:y,drag:0,k:it.dataset.ro,c:it.parentElement,px:null,py:null}}
 function dragStart(e){const it=rd.it,r=it.getBoundingClientRect(),cl=it.cloneNode(true);
@@ -3148,6 +3201,7 @@ function setTab(t,opts){
 function noteHome(){
   clearTimeout(subTutTimer);
   if(sd&&sd.tm){clearTimeout(sd.tm);sd.tm=0;sd.busy=0}
+  sdMemoOpen=false;
   clearTimeout(lt);lt=null;lp=null;dr=null;
   if(coachOpen)coachClose();
   sel=null;
@@ -3247,7 +3301,7 @@ const TUT_V3={
     {target:['[data-a="addC"]','#view-note .acts'],title:'＋ 카드 추가',text:'<b>＋ 카드 추가</b>로 앞면·뒷면·약어(선택)를 적어 새 카드를 만들어요. 오른쪽 <b>아직인 카드만 보기</b>로 아직 못 외운 카드만 모아 볼 수 있어요.'}
   ]},
   nStudy:{steps:[
-    {target:['#sw'],title:'카드를 뒤집고 밀면서 외우기',text:'카드를 뒤집고 밀면서 단어를 외우는 화면이에요. 카드를 누르면 뒤집혀서 뒷면이 보이고, 좌우로 밀면 다음 카드로 넘어가요.'},
+    {target:['#sw'],title:'카드를 뒤집고 밀면서 외우기',text:'카드를 뒤집고 밀면서 단어를 외우는 화면이에요. 카드를 누르면 뒤집혀서 반대 면이 보이고, 좌우로 밀면 다음 카드로 넘어가요. 위에서 <b>앞면 먼저</b>·<b>뒷면 먼저</b>와 <b>아직만</b>을 고를 수 있고, 뒷면의 <b>📝 메모</b>로 카드 메모를 바로 적어요.'},
     {target:['#view-note .studyacts','[data-a="sdk"]'],title:'외웠어요 · 아직이에요',text:'외웠으면 <b>← 외웠어요</b>, 아직이면 <b>아직이에요 →</b>를 눌러요. 왼쪽으로 밀면 외웠어요, 오른쪽으로 밀면 아직이에요로 넘어가고, 잘못 눌렀으면 <b>되돌리기</b>로 돌아와요.'}
   ]},
   nImp:{steps:[
@@ -3574,7 +3628,8 @@ function openHelp(topic){
   if(topic==='card'){
     html='<div class="hpstage" style="padding:0;border:0;background:transparent"><div class="cdemo bare" id="helpCdc">'+CDC_HTML+'</div></div>'
       +'<p class="hptext" style="margin-top:10px"><b>카드를 탭</b>하면 앞면과 뒷면이 뒤집혀요. 넘기며 외우기에서는 <b>왼쪽으로 밀면 외웠어요</b>, <b>오른쪽으로 밀면 아직이에요</b>로 넘어가요.</p>'
-      +'<p class="hptext">아래 버튼(<b>← 외웠어요</b>·<b>아직이에요 →</b>)이나 키보드 <b>← →</b>로도 넘길 수 있어요.</p>';
+      +'<p class="hptext">아래 버튼(<b>← 외웠어요</b>·<b>아직이에요 →</b>)이나 키보드 <b>← →</b>로도 넘길 수 있어요.</p>'
+      +'<p class="hptext">넘기며 외우기 위에서 <b>앞면 먼저</b>·<b>뒷면 먼저</b>로 먼저 보이는 면을 바꾸고, <b>아직만</b>을 켜면 아직 외우지 못한 카드만 넘겨요. 뒷면의 <b>📝 메모</b>를 누르면 카드 메모를 그 자리에서 적거나 고칠 수 있어요.</p>';
   }else if(T.pills){
     html='<div class="hppills" role="tablist" aria-label="'+esc(T.title)+'">'+T.pills.map(([v,l])=>'<button class="hppill" type="button" role="tab" aria-selected="false" data-hpval="'+v+'">'+l+'</button>').join('')+'</div>'
       +'<div class="hpstage"><div class="hpty">'
